@@ -40,9 +40,10 @@ browser ── website (React) ── /api/v1 ── Express ── MongoDB
 
 ## Problems worth reading about
 
-- **The last plate.** Two people can press "Place order" for the last dish at the same moment. Checking the stock first
-  and reducing it later would sell it twice. The API reduces it in one step that only succeeds while enough is left, and
-  puts back what it took if another dish in the order is sold out.
+- **The last plate.** Two people can order the last dish at the same moment. Checking the stock first and reducing it
+  later would sell it twice. For a cash order the API reduces it in one step that only succeeds while enough is left, and
+  puts back what it took if another dish in the order is sold out. A card order is always accepted, because the money is
+  already taken when the API hears of it. The stock then stops at zero.
   [`orderController.js`](backend/controllers/orderController.js)
 - **Paid, then closed the tab.** An order becomes real when Stripe confirms the money, either when the customer returns or
   through a signed webhook. Both can arrive, in any order, and still make one order.
