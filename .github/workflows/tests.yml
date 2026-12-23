@@ -5,6 +5,10 @@ on: [push, pull_request]
 jobs:
   api:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # 24 runs online. 26 shows early whether the server also starts on the next version.
+        node: [24, 26]
     services:
       mongo:
         image: mongo:8
@@ -13,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: ${{ matrix.node }}
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --prefix backend

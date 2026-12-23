@@ -58,7 +58,7 @@ browser ── website (React) ── /api/v1 ── Express ── MongoDB
 
 ## Run it on your computer
 
-You need Node.js 22 or newer and MongoDB.
+You need Node.js 24 and MongoDB.
 
 ```
 npm run setup
