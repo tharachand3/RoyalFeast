@@ -205,6 +205,18 @@ test("a new password logs out older sessions", async () => {
   await other.get("/api/v1/users/me").expect(200);
 });
 
+// Browsers keep copies of GET answers. The second time they only ask "has it
+// changed?", and the short reply "no" (304) can lose the order to delete the cookie.
+test("logging out is a POST, so it works every time and not only once", async () => {
+  const { client } = await login("Leaving");
+  await client.get("/api/v1/users/logout").expect(404);
+  await client.get("/api/v1/users/me").expect(200);
+
+  const { headers } = await client.post("/api/v1/users/logout").expect(200);
+  assert.match(headers["set-cookie"][0], /^jwt=;/);
+  await client.get("/api/v1/users/me").expect(401);
+});
+
 test("the site can ask who is logged in without causing an error", async () => {
   const nobody = await request(app).get("/api/v1/users/session").expect(200);
   assert.equal(nobody.body.user, null);

@@ -39,7 +39,10 @@ export const api = createApi({
       query: (body) => ({ url: "/users/signup", method: "POST", body }),
       invalidatesTags: NEW_PERSON,
     }),
-    logout: build.mutation({ query: () => "/users/logout", invalidatesTags: NEW_PERSON }),
+    logout: build.mutation({
+      query: () => ({ url: "/users/logout", method: "POST", body: {} }),
+      invalidatesTags: NEW_PERSON,
+    }),
     updateProfile: build.mutation({
       query: (body) => ({ url: "/users/me/update", method: "PUT", body }),
       invalidatesTags: ["User"],
