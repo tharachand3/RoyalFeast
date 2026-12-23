@@ -1,28 +1,32 @@
 const mongoose = require("mongoose");
+const ErrorHandler = require("../utils/errorHandler");
 
-const connectDatabase = () => {
-  const mongoUri = process.env.DB_URI || process.env.DB_LOCAL_URI;
+// The hosting starts several short-lived copies of this server. Keeping the
+// promise here means each copy connects once and every request reuses it.
+let connecting = null;
 
-  if (!mongoUri) {
-    console.error(
-      "MongoDB URI is not defined. Set DB_URI or DB_LOCAL_URI in config/config.env"
-    );
-    process.exit(1);
+const connectDatabase = async () => {
+  const uri = process.env.DB_URI || process.env.MONGODB_URI;
+  if (!uri) {
+    throw new ErrorHandler("The database address (DB_URI) is not set on this server.", 503);
   }
 
-  mongoose
-    .connect(mongoUri, {
-      serverSelectionTimeoutMS: 10000,
-    })
-    .then((con) => {
-      console.log(
-        `MongoDB Database connected with HOST:${con.connection.host}`
-      );
-    })
-    .catch((err) => {
-      console.error(`MongoDB connection failed: ${err.message}`);
-      process.exit(1);
+  if (!connecting) {
+    const namesADatabase = /^mongodb(\+srv)?:\/\/[^/]+\/[^?]+/.test(uri);
+    connecting = mongoose.connect(uri, {
+      dbName: namesADatabase ? undefined : "royalfeast",
+      serverSelectionTimeoutMS: 8000,
+      maxPoolSize: 5,
     });
+  }
+
+  try {
+    await connecting;
+  } catch (error) {
+    connecting = null; // let the next request try again
+    console.error("Database connection failed:", error.message);
+    throw new ErrorHandler("The database is not reachable right now. Please try again in a minute.", 503);
+  }
 };
 
 module.exports = connectDatabase;

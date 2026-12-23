@@ -5,85 +5,37 @@ const restaurantSchema = new mongoose.Schema({
     type: String,
     required: [true, "Please enter the restaurant name"],
     trim: true,
-    maxLength: [100, "Restaurant name cannot exceed 100 characters"],
+    maxlength: [100, "Restaurant name cannot exceed 100 characters"],
   },
-  isVeg: {
-    type: Boolean,
-    default: false,
-  },
-  address: {
-    type: String,
-    required: [true, "Please enter the restaurant address"],
-  },
-  ratings: {
-    type: Number,
-    default: 0,
-  },
-  numOfReviews: {
-    type: Number,
-    default: 0,
-  },
+  isVeg: { type: Boolean, default: false },
+  address: { type: String, required: [true, "Please enter the restaurant address"] },
+  tagline: { type: String, default: "", maxlength: 120 },
+  ratings: { type: Number, default: 0 },
+  numOfReviews: { type: Number, default: 0 },
+  // GeoJSON order: longitude first, then latitude.
   location: {
-    type: {
-      type: String,
-      enum: ["Point"],
-      required: true,
-    },
-    coordinates: {
-      type: [Number],
-      required: true,
-    },
+    type: { type: String, enum: ["Point"], default: "Point" },
+    coordinates: { type: [Number], default: undefined },
   },
   reviews: [
     {
-      name: {
-        type: String,
-        required: true,
-      },
-      rating: {
-        type: Number,
-        required: true,
-      },
-      Comment: {
-        type: String,
-        required: true,
-      },
+      user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      name: { type: String, required: true },
+      rating: { type: Number, required: true, min: 1, max: 5 },
+      Comment: { type: String, required: true, maxlength: 500 },
+      createdAt: { type: Date, default: Date.now },
     },
   ],
 
-  //ai
-  reviewSentiment:{
-    type:String,
-    enum:["positive", "negative", "mixed"]
-   },
+  // Written by the AI from the reviews above.
+  reviewSentiment: { type: String, enum: ["positive", "negative", "mixed"] },
+  reviewSummaryBullets: [String],
+  reviewTopMentions: [String],
 
-  reviewSummaryBullets:[String],
-
-  reviewTopMentions:[String],
-
-  //images are array of an object and each object contains two things, 1. id of that img and 2. url of that img.
-  images: [
-    {
-      public_id: {
-        type: String,
-        required: true,
-      },
-      url: {
-        type: String,
-        required: true,
-      },
-    },
-  ],
-   
-
-   
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
+  images: [{ public_id: { type: String, default: "default" }, url: { type: String, required: true } }],
+  createdAt: { type: Date, default: Date.now },
 });
 
 restaurantSchema.index({ location: "2dsphere" });
-restaurantSchema.index({ address: "text" });
 
 module.exports = mongoose.model("Restaurant", restaurantSchema);

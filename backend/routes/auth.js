@@ -1,20 +1,16 @@
-const express = require("express");
-const router = express.Router();
-const authController = require("../controllers/authController");
+const router = require("express").Router();
+const auth = require("../controllers/authController");
+const limitTo = require("../middlewares/rateLimit");
 
-router.post("/signup", authController.signup);
-router.post("/login", authController.login);
-router.post("/forgetPassword", authController.forgotPassword);
-router.patch("/resetPassword/:token", authController.resetPassword);
+router.post("/signup", limitTo(20, 60), auth.signup);
+router.post("/login", limitTo(15, 15), auth.login);
+router.post("/guest", limitTo(20, 60), auth.guestLogin);
+router.get("/logout", auth.logout);
+router.post("/forgetPassword", limitTo(5, 60), auth.forgotPassword);
+router.patch("/resetPassword/:token", limitTo(10, 60), auth.resetPassword);
 
-router.route("/logout").get(authController.logout);
-
-router.route("/me").get(authController.protect, authController.getUserProfile);
-router
-  .route("/password/update")
-  .put(authController.protect, authController.updatePassword);
-router
-  .route("/me/update")
-  .put(authController.protect, authController.updateProfile);
+router.get("/me", auth.protect, auth.getUserProfile);
+router.put("/me/update", auth.protect, auth.updateProfile);
+router.put("/password/update", auth.protect, auth.updatePassword);
 
 module.exports = router;

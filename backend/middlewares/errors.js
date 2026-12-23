@@ -1,54 +1,36 @@
 const ErrorHandler = require("../utils/errorHandler");
 
-module.exports = (err, req, res, next) => {
-  // if statusCode does not exist then 500 will be taken as error code ->internal server error
-  err.statusCode = err.statusCode || 500;
-
-  if (process.env.NODE_ENV === "PRODUCTION") {
-    let error = { ...err };
-    error.message = err.message;
-
-    // Wrong Mongoose Object Id Error . if we type wrong product id in route we will get error.
-    if (err.name == "CastError") {
-      const message = `Resource not found. Invalid: ${err.path}`;
-      error = new ErrorHandler(message, 400);
-    }
-
-    // Handling Mongoose Validation Error
-    if (err.name === "ValidationError") {
-      const message = Object.values(err.errors).map((value) => value.message);
-      error = new ErrorHandler(message, 400);
-    }
-
-    // Handling Mongoose duplicate key errors
-    if (err.code === 11000) {
-      const message = `Duplicate ${Object.keys(err.keyValue)} entered`;
-      error = new ErrorHandler(message, 400);
-    }
-
-    // Handling wrong JWT error
-    if (err.name === "JsonWebTokenError") {
-      const message = "JSON Web Token is invalid. Try Again!!!";
-      error = new ErrorHandler(message, 400);
-    }
-
-    // Handling Expired JWT error
-    if (err.name === "TokenExpiredError") {
-      const message = "JSON Web Token is expired. Try Again!!!";
-      error = new ErrorHandler(message, 400);
-    }
-
-    return res.status(error.statusCode).json({
-      success: false,
-      message: error.message || "Internal Server Error",
-    });
+// Turns known database and login errors into a message a person can act on.
+const toFriendly = (err) => {
+  if (err.name === "CastError") {
+    return new ErrorHandler(`Not a valid ${err.path === "_id" ? "id" : err.path}`, 400);
   }
+  if (err.name === "ValidationError") {
+    const message = Object.values(err.errors).map((item) => item.message).join(". ");
+    return new ErrorHandler(message, 400);
+  }
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyValue || {})[0] || "value";
+    return new ErrorHandler(`This ${field} is already in use`, 409);
+  }
+  if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError") {
+    return new ErrorHandler("Please log in again", 401);
+  }
+  return err;
+};
 
-  res.status(err.statusCode).json({
+module.exports = (err, req, res, next) => {
+  const error = toFriendly(err);
+  // Body-parser errors (broken JSON, too large) carry their own "status".
+  const statusCode = error.statusCode || error.status || 500;
+  const unexpected = statusCode >= 500 && !(error instanceof ErrorHandler);
+
+  // The full error goes to the server log. The visitor gets a short message.
+  if (unexpected) console.error(err);
+
+  res.status(statusCode).json({
     success: false,
-    message: err.message || "Internal Server Error",
-    error: err,
-    errMessage: err.message,
-    stack: err.stack,
+    message: unexpected ? "Something went wrong on our side. Please try again." : error.message,
+    ...error.details,
   });
 };

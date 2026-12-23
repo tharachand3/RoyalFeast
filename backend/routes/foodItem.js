@@ -1,23 +1,14 @@
-const express = require("express");
-const router = express.Router({ mergeParams: true });
-
-const {
-  getFoodItem,
-  createFoodItem,
-  getAllFoodItems,
-  deleteFoodItem,
-  updateFoodItem,
-} = require("../controllers/foodItemController");
-
+const router = require("express").Router();
 const { protect } = require("../controllers/authController");
 const { authorizeRoles } = require("../middlewares/authorizeRoles");
-router.route("/item").post(protect, authorizeRoles("admin"), createFoodItem);
+const dishes = require("../controllers/foodItemController");
 
-router.route("/items/:storeId").get(getAllFoodItems);
+const adminOnly = [protect, authorizeRoles("admin")];
+
 router
   .route("/item/:foodId")
-  .get(getFoodItem)
-  .patch(protect, authorizeRoles("admin"), updateFoodItem)
-  .delete(protect, authorizeRoles("admin"), deleteFoodItem);
+  .get(dishes.getFoodItem)
+  .patch(adminOnly, dishes.updateFoodItem)
+  .delete(adminOnly, dishes.deleteFoodItem);
 
 module.exports = router;

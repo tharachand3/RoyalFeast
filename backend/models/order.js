@@ -1,308 +1,62 @@
-// 🎯 STEP 1: START WITH REAL-LIFE STORY
-
-// 👩‍🏫 Say:
-
-// “Guys, imagine you ordered food from Swiggy 🍔
-// What information gets saved?”
-
-// 👉 Ask students:
-
-// “What details does an order need?”
-
-// 🧠 Let them answer… then guide:
-
-// ✔ Delivery address
-// ✔ Which restaurant
-// ✔ Which user
-// ✔ What items ordered
-// ✔ Payment details
-// ✔ Total price
-// ✔ Order status
-
-// 🧠 STEP 2: BREAK INTO LOGICAL PARTS (VERY IMPORTANT)
-
-// 👩‍🏫 Say:
-
-// “Instead of writing everything randomly…
-// we divide order into parts”
-
-// 🧩 PART 1: Delivery Info
-
-// 👉 Where to deliver?
-
-// Address
-// City
-// Phone
-// Postal Code
-// Country
-// 🧩 PART 2: Who & From Where
-
-// 👉 Who ordered?
-
-// ✔ User
-
-// 👉 From which restaurant?
-
-// ✔ Restaurant
-
-// 🧩 PART 3: What Items Ordered
-
-// 👉 Very important 🔥
-
-// Each order contains multiple items:
-
-// Name
-// Quantity
-// Price
-// Image
-// FoodItem ID
-
-// 👉 Ask:
-
-// ❓ “Why store fooditem ID also?”
-
-// 👉 Answer:
-
-// ✔ To connect with FoodItem collection
-// ✔ To update stock
-
-// 🧩 PART 4: Payment Details
-
-// 👉 Payment ID
-// 👉 Payment status
-
-// 🧩 PART 5: Pricing
-
-// 👉 itemsPrice → total of items
-// 👉 taxPrice → tax
-// 👉 deliveryCharge → delivery
-// 👉 finalTotal → final bill
-
-// 🧩 PART 6: Order Status
-
-// 👉 Processing
-// 👉 Delivered
-
-// 🧩 PART 7: Time Tracking
-
-// 👉 createdAt
-// 👉 deliveredAt
-// 👉 paidAt
-
 const mongoose = require("mongoose");
 
-const orderSchema = mongoose.Schema({
+// The steps an order goes through, in this order.
+const STATUS = ["Awaiting payment", "Placed", "Cooking", "On the way", "Delivered"];
+
+const orderSchema = new mongoose.Schema({
+  user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  restaurant: { type: mongoose.Schema.Types.ObjectId, ref: "Restaurant", required: true },
+
   deliveryInfo: {
     address: {
       type: String,
-      required: true,
+      required: [true, "Please enter the delivery address"],
+      trim: true,
+      maxlength: [200, "The address is too long"],
     },
-    city: {
-      type: String,
-      required: true,
-    },
+    city: { type: String, required: [true, "Please enter the city"], trim: true, maxlength: 60 },
     phoneNo: {
       type: String,
-      required: true,
+      required: [true, "Please enter a phone number"],
+      match: [/^[0-9]{10}$/, "Please enter a 10-digit phone number"],
     },
     postalCode: {
       type: String,
-      required: true,
+      required: [true, "Please enter the PIN code"],
+      match: [/^[1-9][0-9]{5}$/, "Please enter a 6-digit PIN code"],
     },
-    country: {
-      type: String,
-      required: true,
-    },
+    country: { type: String, default: "India" },
   },
-  restaurant: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Restaurant",
-  },
-  user: {
-    type: mongoose.Schema.Types.ObjectId,
-    required: true,
-    ref: "User",
-  },
+  note: { type: String, trim: true, maxlength: [200, "The note is too long"] },
+
+  // Name and price are copied here, so an old bill never changes when the
+  // restaurant changes its menu.
   orderItems: [
     {
-      name: {
-        type: String,
-        required: true,
-      },
-      quantity: {
-        type: Number,
-        required: true,
-      },
-      image: {
-        type: String,
-        required: true,
-      },
-      price: {
-        type: Number,
-        required: true,
-      },
-      fooditem: {
-        type: mongoose.Schema.Types.ObjectId,
-        required: true,
-        ref: "FoodItem",
-      },
+      fooditem: { type: mongoose.Schema.Types.ObjectId, ref: "FoodItem", required: true },
+      name: { type: String, required: true },
+      image: String,
+      price: { type: Number, required: true },
+      quantity: { type: Number, required: true, min: 1 },
     },
   ],
-  paymentInfo: {
-    id: {
-      type: String,
-    },
-    status: {
-      type: String,
-    },
-  },
-  paidAt: {
-    type: Date,
-  },
+  itemsPrice: { type: Number, required: true },
+  deliveryCharge: { type: Number, default: 0 },
+  finalTotal: { type: Number, required: true },
 
-  itemsPrice: {
-    type: Number,
-    required: true,
-    default: 0.0,
-  },
-  taxPrice: {
-    type: Number,
-    default: 0.0,
-  },
-  deliveryCharge: {
-    type: Number,
-    default: 0.0,
-  },
-  finalTotal: {
-    type: Number,
-    required: true,
-    default: 0.0,
-  },
-  orderStatus: {
-    type: String,
-    required: true,
-    default: "Processing",
-  },
-  deliveredAt: {
-    type: Date,
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
+  paymentMethod: { type: String, enum: ["card", "cash"], default: "card" },
+  paymentInfo: { id: String, status: String, sessionId: { type: String, index: true } },
+  paidAt: Date,
+
+  orderStatus: { type: String, enum: STATUS, default: "Placed", index: true },
+  statusHistory: [{ _id: false, status: String, at: { type: Date, default: Date.now } }],
+
+  isGuestOrder: { type: Boolean, default: false },
+  expiresAt: { type: Date, expires: 0 }, // guests' orders delete themselves
+  createdAt: { type: Date, default: Date.now },
 });
 
+orderSchema.index({ user: 1, createdAt: -1 });
 
-// 🚀 STEP 3: SPECIAL LOGIC (MOST IMPORTANT 🔥)
-
-// 👩‍🏫 Say:
-
-// “Now comes real backend thinking — STOCK MANAGEMENT”
-
-// 🧠 Problem
-
-// 👉 If user orders 5 burgers
-// But stock is only 3
-
-// ❌ System should NOT allow
-
-// 💡 Solution Logic
-
-// 👉 Before saving order:
-
-// Check each food item
-// Verify stock
-// Reduce stock
-// Save order
-
-// 👉 This is called:
-
-// 🔥 Pre-save middleware
-
-// 🧠 STEP 4: PRE-SAVE LOGIC (VERY IMPORTANT)
-
-// 👩‍🏫 Explain slowly:
-
-// 👉 “Before saving order…”
-
-// Loop through all items:
-
-// for each item:
-// Step 1:
-
-// ✔ Find food item from DB
-
-// Step 2:
-
-// ✔ Check stock
-
-// Step 3:
-
-// ❌ If stock less → throw error
-
-// Step 4:
-
-// ✔ Reduce stock
-
-// Step 5:
-
-// ✔ Save updated stock
-
-// 👉 Finally:
-
-// ✔ Save order
-
-// 🍽️ REAL-LIFE EXAMPLE
-
-// 👩‍🏫 Say:
-
-// “You go to restaurant and say:
-
-// ‘I want 5 pizzas’”
-
-// 👉 Waiter checks kitchen:
-
-// If available → gives order
-// If not → says “Out of stock”
-
-// 👉 Same thing backend is doing
-
-// 🎯 FINAL FLOW (SUPER IMPORTANT)
-
-// 👩‍🏫 Say:
-
-// “Let’s see complete flow”
-
-// 1️⃣ User places order
-// 2️⃣ Backend receives data
-// 3️⃣ Before saving → check stock
-// 4️⃣ Reduce stock
-// 5️⃣ Save order
-// 6️⃣ Return response
-
-orderSchema.pre("save", async function (next) {
-  try {
-    for (const orderItem of this.orderItems) {
-      const foodItem = await mongoose
-        .model("FoodItem")
-        .findById(orderItem.fooditem);
-      if (!foodItem) {
-        throw new Error("Food item not found.");
-      }
-
-      if (foodItem.stock < orderItem.quantity) {
-        throw new Error(
-          `Insufficient stock for '${orderItem.name}' in this order.`
-        );
-      }
-
-      foodItem.stock -= orderItem.quantity;
-      await foodItem.save();
-    }
-
-    next();
-  } catch (error) {
-    next(error);
-  }
-});
 module.exports = mongoose.model("Order", orderSchema);
+module.exports.STATUS = STATUS;

@@ -1,42 +1,17 @@
+// Runs the API on your own computer. On Vercel, api/index.js is used instead.
 const app = require("./app");
 const connectDatabase = require("./config/database");
+const seedDemoData = require("./data/seed");
 
-// const dotenv = require("dotenv");
-const dotenv = require("dotenv");
-const cloudinary = require("cloudinary");
-const { setDriver } = require("mongoose");
+const port = process.env.PORT || 8080;
 
-//Handle Uncaught exceptions
-process.on("uncaughtException", (err) => {
-  console.log(`ERROR: ${err.stack}`);
-  console.log("Shutting down server due to uncaught exception");
+const start = async () => {
+  await connectDatabase();
+  if (process.env.SEED_DEMO_DATA === "true") await seedDemoData();
+  app.listen(port, () => console.log(`RoyalFeast API: http://localhost:${port}`));
+};
+
+start().catch((error) => {
+  console.error("Could not start:", error.message);
   process.exit(1);
-});
-
-//setting up config file
-dotenv.config({ path: "./config/config.env" });
-
-//connecting to database
-connectDatabase();
-
-// Setting up cloudinary configuration
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
-
-const server = app.listen(process.env.PORT, () => {
-  console.log(
-    `Server started on PORT: ${process.env.PORT} in ${process.env.NODE_ENV} mode.`
-  );
-});
-
-//Handle Unhandled Promise rejections
-process.on("unhandledRejection", (err) => {
-  console.log(`ERROR: ${err.message}`);
-  console.log("Shutting down the server due to Unhandled Promise rejection");
-  server.close(() => {
-    process.exit(1);
-  });
 });
