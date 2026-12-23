@@ -54,19 +54,17 @@ exports.login = catchAsync(async (req, res) => {
 // POST /api/v1/users/guest - try the site without signing up.
 // Every visitor gets a new private account that deletes itself after a day.
 exports.guestLogin = catchAsync(async (req, res) => {
-  const kitchen = req.body.side === "kitchen";
-  const number = crypto.randomInt(1000, 10000);
   const user = await User.create({
-    name: kitchen ? `Cook ${number}` : `Guest ${number}`,
+    name: `Guest ${crypto.randomInt(1000, 10000)}`,
     email: `guest-${crypto.randomUUID()}@royalfeast.example`,
-    role: kitchen ? "restaurant-owner" : "user",
     isGuest: true,
     expiresAt: new Date(Date.now() + DAY),
   });
   sendToken(user, 201, res);
 });
 
-exports.protect = catchAsync(async (req, res, next) => {
+// Finds the person behind the login cookie, or explains what is wrong with it.
+const userFromCookie = async (req) => {
   const token = req.cookies.jwt;
   if (!token) throw new ErrorHandler("Please log in first", 401);
 
@@ -76,8 +74,22 @@ exports.protect = catchAsync(async (req, res, next) => {
   if (user.changedPasswordAfter(iat)) {
     throw new ErrorHandler("Your password was changed. Please log in again.", 401);
   }
-  req.user = user;
+  return user;
+};
+
+// Put this before every route that needs a login.
+exports.protect = catchAsync(async (req, res, next) => {
+  req.user = await userFromCookie(req);
   next();
+});
+
+// GET /api/v1/users/session - "is anyone logged in?" The answer may be no.
+exports.session = catchAsync(async (req, res) => {
+  const user = await userFromCookie(req).catch((error) => {
+    if (error.statusCode === 401 || error instanceof jwt.JsonWebTokenError) return null;
+    throw error;
+  });
+  res.status(200).json({ success: true, user });
 });
 
 exports.getUserProfile = (req, res) => {

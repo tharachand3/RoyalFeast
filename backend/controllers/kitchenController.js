@@ -7,7 +7,7 @@ const NEXT_STEP = { Placed: "Cooking", Cooking: "On the way", "On the way": "Del
 // Which orders may this person see?
 const visibleTo = (user) => {
   if (user.role === "admin") return {};
-  if (user.isGuest) return { isGuestOrder: true }; // demo kitchens see demo orders only
+  if (user.isGuest) return { isGuestOrder: true };
   return { restaurant: user.restaurant };
 };
 

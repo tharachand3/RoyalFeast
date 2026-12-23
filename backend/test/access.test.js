@@ -131,6 +131,16 @@ test("a guest gets a private account that deletes itself", async () => {
     .expect(200);
   const savedOrder = await Order.findById(order.body.order._id);
   assert.ok(savedOrder.expiresAt, "the guest's order is deleted too");
+
+  // In the kitchen a guest sees guests' orders, and never a real customer's.
+  const real = await login("Real");
+  await addToCart(real.client, items[0]).expect(200);
+  await real.client
+    .post("/api/v1/eats/orders/checkout")
+    .send({ deliveryInfo: ADDRESS, paymentMethod: "cash" })
+    .expect(200);
+  const kitchen = await client.get("/api/v1/kitchen/orders").expect(200);
+  assert.deepEqual(kitchen.body.orders.map((seen) => seen._id), [order.body.order._id]);
 });
 
 test("the kitchen moves an order one step at a time and never sees the address", async () => {
@@ -193,6 +203,16 @@ test("a new password logs out older sessions", async () => {
     .expect(200);
   await client.get("/api/v1/users/me").expect(401);
   await other.get("/api/v1/users/me").expect(200);
+});
+
+test("the site can ask who is logged in without causing an error", async () => {
+  const nobody = await request(app).get("/api/v1/users/session").expect(200);
+  assert.equal(nobody.body.user, null);
+  const broken = await request(app).get("/api/v1/users/session").set("Cookie", "jwt=nonsense").expect(200);
+  assert.equal(broken.body.user, null);
+  const { client } = await login("Somebody");
+  const { body } = await client.get("/api/v1/users/session").expect(200);
+  assert.equal(body.user.name, "Somebody");
 });
 
 test("errors never show the server's internals", async () => {

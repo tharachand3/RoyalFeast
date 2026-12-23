@@ -5,6 +5,7 @@ const limitTo = require("../middlewares/rateLimit");
 router.post("/signup", limitTo(20, 60), auth.signup);
 router.post("/login", limitTo(15, 15), auth.login);
 router.post("/guest", limitTo(20, 60), auth.guestLogin);
+router.get("/session", auth.session);
 router.get("/logout", auth.logout);
 router.post("/forgetPassword", limitTo(5, 60), auth.forgotPassword);
 router.patch("/resetPassword/:token", limitTo(10, 60), auth.resetPassword);

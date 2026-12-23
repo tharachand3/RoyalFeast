@@ -5,6 +5,7 @@ const Menu = require("../models/menu");
 const demo = require("./demo");
 
 const picture = (name) => [{ public_id: "demo", url: `/dishes/${name}.svg` }];
+const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
 // Fills an empty database with sample restaurants. It never changes or deletes
 // anything: if there is already one restaurant, it does nothing.
@@ -21,7 +22,13 @@ const seedDemoData = async () => {
   }
 
   for (const place of demo) {
-    const reviews = place.reviews.map(([name, rating, Comment]) => ({ name, rating, Comment }));
+    // Oldest first, a few days apart, the way real reviews arrive.
+    const reviews = place.reviews.map(([name, rating, Comment], index, all) => ({
+      name,
+      rating,
+      Comment,
+      createdAt: daysAgo((all.length - index) * 9),
+    }));
     const total = reviews.reduce((sum, review) => sum + review.rating, 0);
     const restaurant = await Restaurant.create({
       name: place.name,
