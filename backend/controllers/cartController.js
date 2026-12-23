@@ -1,183 +1,89 @@
 const Cart = require("../models/cartModel");
 const FoodItem = require("../models/foodItem");
-const Restaurant = require("../models/restaurant");
+const ErrorHandler = require("../utils/errorHandler");
+const catchAsync = require("../middlewares/catchAsyncErrors");
 
-async function addItemToCart(req, res) {
-  const { foodItemId, restaurantId, quantity } = req.body;
-  const userId = req.user.id;
+const EMPTY = { items: [], restaurant: null };
 
-  try {
-    const foodItem = await FoodItem.findById(foodItemId);
-    if (!foodItem) {
-      return res.status(404).json({ message: "Food item not found" });
-    }
-
-    const restaurant = await Restaurant.findById(restaurantId);
-    if (!restaurant) {
-      return res.status(404).json({ message: "Restaurant not found" });
-    }
-
-    let cart = await Cart.findOne({ user: userId });
-
-    if (cart) {
-      if (cart.restaurant.toString() !== restaurantId) {
-        await Cart.deleteOne({ _id: cart._id });
-        cart = new Cart({
-          user: userId,
-          restaurant: restaurantId,
-          items: [{ foodItem: foodItemId, quantity }],
-        });
-      } else {
-        const itemIndex = cart.items.findIndex(
-          (item) => item.foodItem.toString() === foodItemId
-        );
-        if (itemIndex > -1) {
-          cart.items[itemIndex].quantity += quantity;
-        } else {
-          cart.items.push({ foodItem: foodItemId, quantity });
-        }
-      }
-    } else {
-      cart = new Cart({
-        user: userId,
-        restaurant: restaurantId,
-        items: [{ foodItem: foodItemId, quantity }],
-      });
-    }
-
-    await cart.save();
-
-    // Fetch and return the populated cart
-    const updatedCart = await Cart.findOne({ user: userId })
-      .populate({
-        path: "items.foodItem",
-        select: "name price images",
-      })
-      .populate({
-        path: "restaurant",
-        select: "name",
-      });
-
-    res.status(200).json({ message: "Cart updated", cart: updatedCart });
-  } catch (error) {
-    res.status(500).json({ message: "Server error", error });
-  }
-}
-
-// Update Cart
-
-async function updateCartItemQuantity(req, res) {
-  const { foodItemId, quantity } = req.body;
-  const userId = req.user.id;
-
-  try {
-    let cart = await Cart.findOne({ user: userId });
-    if (!cart) {
-      return res.status(404).json({ message: "Cart not found" });
-    }
-
-    const itemIndex = cart.items.findIndex(
-      (item) => item.foodItem.toString() === foodItemId
-    );
-    if (itemIndex === -1) {
-      return res.status(404).json({ message: "Food item not found in cart" });
-    }
-
-    cart.items[itemIndex].quantity = quantity;
-    await cart.save();
-
-    // Fetch and return the populated cart
-    const updatedCart = await Cart.findOne({ user: userId })
-      .populate({
-        path: "items.foodItem",
-        select: "name price images",
-      })
-      .populate({
-        path: "restaurant",
-        select: "name",
-      });
-
-    res
-      .status(200)
-      .json({ message: "Cart item quantity updated", cart: updatedCart });
-  } catch (error) {
-    res.status(500).json({ message: "Server error", error });
-  }
-}
-
-//Delete cart
-
-async function deleteCartItem(req, res) {
-  const { foodItemId } = req.body;
-  const userId = req.user.id;
-
-  try {
-    let cart = await Cart.findOne({ user: userId });
-    if (!cart) {
-      return res.status(404).json({ message: "Cart not found" });
-    }
-
-    const itemIndex = cart.items.findIndex(
-      (item) => item.foodItem.toString() === foodItemId
-    );
-    if (itemIndex === -1) {
-      return res.status(404).json({ message: "Food item not found in cart" });
-    }
-
-    cart.items.splice(itemIndex, 1);
-
-    if (cart.items.length === 0) {
-      await Cart.deleteOne({ _id: cart._id });
-      return res.status(200).json({ message: "Cart deleted" });
-    } else {
-      await cart.save();
-
-      // Fetch and return the populated cart
-      const updatedCart = await Cart.findOne({ user: userId })
-        .populate({
-          path: "items.foodItem",
-          select: "name price images",
-        })
-        .populate({
-          path: "restaurant",
-          select: "name",
-        });
-
-      res.status(200).json({ message: "Cart item deleted", cart: updatedCart });
-    }
-  } catch (error) {
-    res.status(500).json({ message: "Server error", error });
-  }
-}
-
-//Fetch cart Item
-
-async function getCartItem(req, res) {
-  const userId = req.user.id;
-  try {
-    const cart = await Cart.findOne({ user: userId })
-      .populate({
-        path: "items.foodItem",
-        select: "name price images",
-      })
-      .populate({
-        path: "restaurant",
-        select: "name",
-      });
-
-    if (!cart) {
-      return res.status(404).json({ message: "No cart found" });
-    } else {
-      return res.status(200).json({ status: "success", data: cart });
-    }
-  } catch (error) {
-    res.status(500).json({ message: "Server error", error });
-  }
-}
-
-module.exports = {
-  addItemToCart,
-  updateCartItemQuantity,
-  deleteCartItem,
-  getCartItem,
+const readCart = async (userId) => {
+  const cart = await Cart.findOne({ user: userId })
+    .populate("items.foodItem", "name price images stock isVeg")
+    .populate("restaurant", "name");
+  if (!cart) return EMPTY;
+  // A dish the restaurant has deleted simply disappears from the cart.
+  return { restaurant: cart.restaurant, items: cart.items.filter((line) => line.foodItem) };
 };
+
+const checkQuantity = (quantity, foodItem) => {
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    throw new ErrorHandler("The quantity must be a whole number, 1 or more", 400);
+  }
+  if (quantity > foodItem.stock) {
+    const message = foodItem.stock ? `Only ${foodItem.stock} left` : "Sold out";
+    throw new ErrorHandler(`${foodItem.name}: ${message}`, 409);
+  }
+};
+
+const findDish = async (foodItemId) => {
+  const foodItem = await FoodItem.findById(String(foodItemId));
+  if (!foodItem) throw new ErrorHandler("This dish is no longer on the menu", 404);
+  return foodItem;
+};
+
+exports.addItemToCart = catchAsync(async (req, res) => {
+  const { foodItemId, quantity = 1, replace = false } = req.body;
+  const foodItem = await findDish(foodItemId);
+  checkQuantity(quantity, foodItem);
+
+  let cart = await Cart.findOne({ user: req.user._id }).populate("restaurant", "name");
+  const sameRestaurant = cart?.restaurant && String(cart.restaurant._id) === String(foodItem.restaurant);
+
+  if (cart?.items.length && !sameRestaurant && !replace) {
+    throw new ErrorHandler("Your cart has dishes from another restaurant", 409, {
+      code: "OTHER_RESTAURANT",
+      restaurant: cart.restaurant?.name || "another restaurant",
+    });
+  }
+
+  cart = cart || new Cart({ user: req.user._id });
+  if (!sameRestaurant) {
+    cart.restaurant = foodItem.restaurant;
+    cart.items = [];
+  }
+
+  const line = cart.items.find((item) => String(item.foodItem) === foodItem.id);
+  if (line) {
+    checkQuantity(line.quantity + quantity, foodItem);
+    line.quantity += quantity;
+  } else {
+    cart.items.push({ foodItem: foodItem._id, quantity });
+  }
+  await cart.save();
+  res.status(200).json({ success: true, cart: await readCart(req.user._id) });
+});
+
+exports.updateCartItemQuantity = catchAsync(async (req, res) => {
+  const { foodItemId, quantity } = req.body;
+  const foodItem = await findDish(foodItemId);
+  checkQuantity(quantity, foodItem);
+
+  const { matchedCount } = await Cart.updateOne(
+    { user: req.user._id, "items.foodItem": foodItem._id },
+    { $set: { "items.$.quantity": quantity } },
+  );
+  if (!matchedCount) throw new ErrorHandler("This dish is not in your cart", 404);
+  res.status(200).json({ success: true, cart: await readCart(req.user._id) });
+});
+
+exports.deleteCartItem = catchAsync(async (req, res) => {
+  await Cart.updateOne(
+    { user: req.user._id },
+    { $pull: { items: { foodItem: String(req.body.foodItemId) } } },
+  );
+  await Cart.deleteOne({ user: req.user._id, items: { $size: 0 } });
+  res.status(200).json({ success: true, cart: await readCart(req.user._id) });
+});
+
+exports.getCartItem = catchAsync(async (req, res) => {
+  res.status(200).json({ success: true, data: await readCart(req.user._id) });
+});

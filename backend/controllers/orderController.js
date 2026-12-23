@@ -1,121 +1,217 @@
 const Order = require("../models/order");
 const FoodItem = require("../models/foodItem");
 const Cart = require("../models/cartModel");
-const { ObjectId } = require("mongodb");
 const ErrorHandler = require("../utils/errorHandler");
-const catchAsyncErrors = require("../middlewares/catchAsyncErrors");
-const dotenv = require("dotenv");
+const catchAsync = require("../middlewares/catchAsyncErrors");
+const stripeConfig = require("../config/stripe");
+const { features, frontendUrl } = require("../config/env");
 
-//setting up config file
-dotenv.config({ path: "./config/config.env" });
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+const DELIVERY_CHARGE = 55;
+const toRupees = (amount) => Math.round(amount * 100) / 100;
+const toPaise = (amount) => Math.round(amount * 100);
 
-// Create a new order   =>  /api/v1/order/new
-exports.newOrder = catchAsyncErrors(async (req, res, next) => {
-  // console.log("id", req.body);
-  const { session_id } = req.body;
+// The bill always comes from the database. The browser only says where to
+// deliver and how to pay, so nobody can change a price.
+const billFromCart = async (userId) => {
+  const cart = await Cart.findOne({ user: userId }).populate("items.foodItem");
+  const lines = (cart?.items || []).filter((line) => line.foodItem);
+  if (!lines.length) throw new ErrorHandler("Your cart is empty", 400);
 
-  const session = await stripe.checkout.sessions.retrieve(session_id, {
-    expand: ["customer"],
-  });
-  const cart = await Cart.findOne({ user: req.user._id })
-    .populate({
-      path: "items.foodItem",
-      select: "name price images",
-    })
-    .populate({
-      path: "restaurant",
-      select: "name",
-    });
-  const deliveryInfo = {
-    address:
-      session.shipping_details.address.line1 +
-      " " +
-      session.shipping_details.address.line1,
-    city: session.shipping_details.address.city,
-    phoneNo: session.customer_details.phone,
-    postalCode: session.shipping_details.address.postal_code,
-    country: session.shipping_details.address.country,
-  };
-  let orderItems = cart.items.map((item) => ({
-    name: item.foodItem.name,
-    quantity: item.quantity,
-    image: item.foodItem.images[0].url,
-    price: item.foodItem.price,
-    fooditem: item.foodItem._id,
-  }));
-
-  let paymentInfo = {
-    id: session.payment_intent,
-    status: session.payment_status,
-  };
-
-  const order = await Order.create({
-    orderItems,
-    deliveryInfo,
-    paymentInfo,
-    deliveryCharge: +session.shipping_cost.amount_subtotal / 100,
-    itemsPrice: +session.amount_subtotal / 100,
-    finalTotal: +session.amount_total / 100,
-    user: req.user.id,
-    restaurant: cart.restaurant._id,
-    paidAt: Date.now(),
-  });
-
-  await Cart.findOneAndDelete({ user: req.user._id });
-
-  res.status(200).json({
-    success: true,
-    order,
-  });
-});
-
-// Get single order   =>   /api/v1/orders/:id
-exports.getSingleOrder = catchAsyncErrors(async (req, res, next) => {
-  const order = await Order.findById(req.params.id)
-    .populate("user", "name email")
-    .populate("restaurant")
-    .exec();
-
-  if (!order) {
-    return next(new ErrorHandler("No Order found with this ID", 404));
+  const short = lines.find((line) => line.foodItem.stock < line.quantity);
+  if (short) {
+    const { name, stock } = short.foodItem;
+    throw new ErrorHandler(stock ? `Only ${stock} of "${name}" left` : `"${name}" is sold out`, 409);
   }
 
-  res.status(200).json({
-    success: true,
-    order,
+  const orderItems = lines.map(({ foodItem, quantity }) => ({
+    fooditem: foodItem._id,
+    name: foodItem.name,
+    image: foodItem.images[0]?.url,
+    price: foodItem.price,
+    quantity,
+  }));
+  const itemsPrice = toRupees(orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0));
+
+  return {
+    restaurant: cart.restaurant,
+    orderItems,
+    itemsPrice,
+    deliveryCharge: DELIVERY_CHARGE,
+    finalTotal: toRupees(itemsPrice + DELIVERY_CHARGE),
+  };
+};
+
+// "stock is enough" is part of the update itself, so two people can never buy
+// the same last plate. If one dish fails, the others are put back.
+const reserveStock = async (items) => {
+  const taken = [];
+  for (const item of items) {
+    const { modifiedCount } = await FoodItem.updateOne(
+      { _id: item.fooditem, stock: { $gte: item.quantity } },
+      { $inc: { stock: -item.quantity } },
+    );
+    if (!modifiedCount) {
+      for (const { fooditem, quantity } of taken) {
+        await FoodItem.updateOne({ _id: fooditem }, { $inc: { stock: quantity } });
+      }
+      throw new ErrorHandler(`"${item.name}" just sold out`, 409);
+    }
+    taken.push(item);
+  }
+};
+
+// After a card payment the money is already taken, so we never refuse the
+// order here. The stock simply stops at zero.
+const takeFromStock = (items) =>
+  Promise.all(
+    items.map(({ fooditem, quantity }) =>
+      FoodItem.updateOne({ _id: fooditem }, [
+        { $set: { stock: { $max: [0, { $subtract: ["$stock", quantity] }] } } },
+      ]),
+    ),
+  );
+
+const startCardPayment = async (order, email) => {
+  const session = await stripeConfig.getStripe().checkout.sessions.create({
+    mode: "payment",
+    customer_email: email,
+    client_reference_id: order.id,
+    metadata: { orderId: order.id },
+    line_items: [
+      ...order.orderItems.map((item) => ({ name: item.name, price: item.price, quantity: item.quantity })),
+      { name: "Delivery", price: order.deliveryCharge, quantity: 1 },
+    ].map((line) => ({
+      quantity: line.quantity,
+      price_data: {
+        currency: "inr",
+        unit_amount: toPaise(line.price),
+        product_data: { name: line.name },
+      },
+    })),
+    success_url: `${frontendUrl()}/payment?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${frontendUrl()}/cart`,
   });
+
+  order.paymentInfo = { sessionId: session.id, status: "unpaid" };
+  await order.save();
+  return session.url;
+};
+
+// POST /api/v1/eats/orders/checkout
+exports.checkout = catchAsync(async (req, res) => {
+  const { deliveryInfo = {}, paymentMethod, note } = req.body;
+  if (!["cash", "card"].includes(paymentMethod)) {
+    throw new ErrorHandler("Please choose how you want to pay", 400);
+  }
+  if (paymentMethod === "card" && !features().cardPayments) {
+    throw new ErrorHandler("Card payments are switched off. Please choose cash on delivery.", 400);
+  }
+
+  const { address, city, postalCode, phoneNo } = deliveryInfo;
+  const firstStatus = paymentMethod === "card" ? "Awaiting payment" : "Placed";
+  const order = new Order({
+    ...(await billFromCart(req.user._id)),
+    user: req.user._id,
+    deliveryInfo: { address, city, postalCode, phoneNo },
+    note,
+    paymentMethod,
+    orderStatus: firstStatus,
+    statusHistory: [{ status: firstStatus }],
+    isGuestOrder: req.user.isGuest,
+    expiresAt: req.user.expiresAt,
+  });
+  await order.validate(); // a wrong address stops here, before stock is touched
+
+  if (paymentMethod === "card") {
+    const url = await startCardPayment(order, req.user.isGuest ? undefined : req.user.email);
+    return res.status(200).json({ success: true, url });
+  }
+
+  await reserveStock(order.orderItems);
+  await order.save();
+  await Cart.deleteOne({ user: req.user._id });
+  res.status(200).json({ success: true, order });
 });
 
-// Get logged in user orders   =>   /api/v1/orders/me
-exports.myOrders = catchAsyncErrors(async (req, res, next) => {
-  // Get the user ID from req.user
-  const userId = new ObjectId(req.user.id);
-  // Find orders for the specific user using the retrieved user ID
-  const orders = await Order.find({ user: userId })
-    .populate("user", "name email")
-    .populate("restaurant")
-    .exec();
+// Marks an order as paid. It is safe to run twice: only an order that is still
+// "Awaiting payment" changes, so a refresh or a second message from Stripe
+// finds nothing left to do.
+const markPaid = async (session) => {
+  const order = await Order.findOneAndUpdate(
+    { "paymentInfo.sessionId": session.id, orderStatus: "Awaiting payment" },
+    {
+      $set: {
+        orderStatus: "Placed",
+        paidAt: new Date(),
+        "paymentInfo.id": session.payment_intent,
+        "paymentInfo.status": "paid",
+      },
+      $push: { statusHistory: { status: "Placed" } },
+    },
+    { new: true },
+  );
+  if (order) {
+    await takeFromStock(order.orderItems);
+    await Cart.deleteOne({ user: order.user });
+  }
+};
 
-  res.status(200).json({
-    success: true,
-    orders,
-  });
+// POST /api/v1/eats/orders/confirm - the customer comes back from Stripe
+exports.confirmPayment = catchAsync(async (req, res) => {
+  const sessionId = String(req.body.session_id || "");
+  const mine = { user: req.user._id, "paymentInfo.sessionId": sessionId };
+  if (!sessionId || !(await Order.exists(mine))) {
+    throw new ErrorHandler("We could not find this payment in your account", 404);
+  }
+
+  // Ask Stripe itself. The address bar of a browser proves nothing.
+  const session = await stripeConfig.getStripe().checkout.sessions.retrieve(sessionId);
+  if (session.payment_status !== "paid") {
+    throw new ErrorHandler("Stripe has not received this payment", 402);
+  }
+
+  await markPaid(session);
+  res.status(200).json({ success: true, order: await Order.findOne(mine) });
 });
 
-// Get all orders - ADMIN  =>   /api/v1/admin/orders/
-exports.allOrders = catchAsyncErrors(async (req, res, next) => {
-  const orders = await Order.find();
+// POST /api/v1/payments/webhook - Stripe tells us directly, which also covers
+// customers who pay and then close the tab.
+exports.stripeWebhook = catchAsync(async (req, res) => {
+  if (!process.env.STRIPE_WEBHOOK_SECRET) {
+    throw new ErrorHandler("The payment webhook is not set up", 503);
+  }
 
-  let totalAmount = 0;
+  let event;
+  try {
+    event = stripeConfig
+      .getStripe()
+      .webhooks.constructEvent(req.body, req.headers["stripe-signature"], process.env.STRIPE_WEBHOOK_SECRET);
+  } catch {
+    throw new ErrorHandler("This message is not signed by Stripe", 400);
+  }
 
-  orders.forEach((order) => {
-    totalAmount += order.finalTotal;
-  });
+  if (event.type === "checkout.session.completed" && event.data.object.payment_status === "paid") {
+    await markPaid(event.data.object);
+  }
+  res.status(200).json({ received: true });
+});
 
-  res.status(200).json({
-    success: true,
-    totalAmount,
-    orders,
-  });
+// GET /api/v1/eats/orders/:id
+exports.getSingleOrder = catchAsync(async (req, res) => {
+  // The owner is part of the search. For anyone else the order does not exist.
+  const filter = { _id: req.params.id };
+  if (req.user.role !== "admin") filter.user = req.user._id;
+
+  const order = await Order.findOne(filter).populate("restaurant", "name address images");
+  if (!order) throw new ErrorHandler("No order found with this id", 404);
+  res.status(200).json({ success: true, order });
+});
+
+// GET /api/v1/eats/orders/me/myOrders
+exports.myOrders = catchAsync(async (req, res) => {
+  const orders = await Order.find({ user: req.user._id, orderStatus: { $ne: "Awaiting payment" } })
+    .sort("-createdAt")
+    .limit(50)
+    .populate("restaurant", "name images");
+  res.status(200).json({ success: true, orders });
 });

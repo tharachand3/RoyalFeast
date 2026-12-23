@@ -1,0 +1,137 @@
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const { start, stop, login, makeRestaurant, addToCart, ADDRESS } = require("./helpers");
+const stripe = require("./fakeStripe");
+const Order = require("../models/order");
+const FoodItem = require("../models/foodItem");
+
+before(async () => {
+  await start();
+  stripe.install();
+});
+after(stop);
+
+const checkout = (client, body) =>
+  client.post("/api/v1/eats/orders/checkout").send({ deliveryInfo: ADDRESS, ...body });
+
+test("the price always comes from the database, never from the browser", async () => {
+  const { items } = await makeRestaurant("Price", [{ price: 499 }]);
+  const { client } = await login("Priya");
+  await addToCart(client, items[0], 2).expect(200);
+
+  // A cheat sends a price of 1 rupee along with the request.
+  const response = await checkout(client, {
+    paymentMethod: "card",
+    items: [{ foodItem: { name: "Cheap", price: 1 }, quantity: 1 }],
+  }).expect(200);
+
+  const [sessionId] = response.body.url.split("/").slice(-1);
+  assert.equal(stripe.chargedRupees(sessionId), 499 * 2 + 55);
+});
+
+test("an order is not confirmed until Stripe says it is paid", async () => {
+  const { items } = await makeRestaurant("Unpaid");
+  const { client, user } = await login("Uma");
+  await addToCart(client, items[0]).expect(200);
+  const { body } = await checkout(client, { paymentMethod: "card" }).expect(200);
+  const session_id = body.url.split("/").pop();
+
+  await client.post("/api/v1/eats/orders/confirm").send({ session_id }).expect(402);
+  assert.equal(await Order.countDocuments({ user: user._id, orderStatus: "Placed" }), 0);
+
+  stripe.pay(session_id);
+  const paid = await client.post("/api/v1/eats/orders/confirm").send({ session_id }).expect(200);
+  assert.equal(paid.body.order.orderStatus, "Placed");
+  assert.equal(paid.body.order.paymentInfo.status, "paid");
+});
+
+test("one payment makes one order, even if the page is refreshed", async () => {
+  const { items } = await makeRestaurant("Refresh", [{ stock: 10 }]);
+  const { client, user } = await login("Ravi");
+  await addToCart(client, items[0], 3).expect(200);
+  const { body } = await checkout(client, { paymentMethod: "card" }).expect(200);
+  const session_id = body.url.split("/").pop();
+  stripe.pay(session_id);
+
+  const answers = await Promise.all(
+    [1, 2, 3].map(() => client.post("/api/v1/eats/orders/confirm").send({ session_id })),
+  );
+  assert.deepEqual(answers.map((answer) => answer.status), [200, 200, 200]);
+  assert.equal(new Set(answers.map((answer) => answer.body.order._id)).size, 1);
+  assert.equal(await Order.countDocuments({ user: user._id }), 1);
+  assert.equal((await FoodItem.findById(items[0]._id)).stock, 7, "stock is taken only once");
+});
+
+test("nobody can confirm someone else's payment", async () => {
+  const { items } = await makeRestaurant("Steal");
+  const owner = await login("Owner");
+  const thief = await login("Thief");
+  await addToCart(owner.client, items[0]).expect(200);
+  const { body } = await checkout(owner.client, { paymentMethod: "card" }).expect(200);
+  const session_id = body.url.split("/").pop();
+  stripe.pay(session_id);
+
+  await thief.client.post("/api/v1/eats/orders/confirm").send({ session_id }).expect(404);
+  assert.equal(await Order.countDocuments({ user: thief.user._id }), 0);
+});
+
+test("only the owner or an admin can open an order", async () => {
+  const { items } = await makeRestaurant("Private");
+  const alice = await login("Alice");
+  const bob = await login("Bob");
+  const admin = await login("Admin", { role: "admin" });
+  await addToCart(bob.client, items[0]).expect(200);
+  const { body } = await checkout(bob.client, { paymentMethod: "cash" }).expect(200);
+  const url = `/api/v1/eats/orders/${body.order._id}`;
+
+  const refused = await alice.client.get(url).expect(404);
+  assert.ok(!JSON.stringify(refused.body).includes("12 Test Street"));
+  await bob.client.get(url).expect(200);
+  await admin.client.get(url).expect(200);
+});
+
+test("the order keeps the exact address and the right total", async () => {
+  const { items } = await makeRestaurant("Address", [{ price: 80 }, { price: 25.5 }]);
+  const { client } = await login("Asha");
+  await addToCart(client, items[0], 2).expect(200);
+  await addToCart(client, items[1], 1).expect(200);
+  const { body } = await checkout(client, { paymentMethod: "cash" }).expect(200);
+
+  assert.equal(body.order.deliveryInfo.address, "12 Test Street");
+  assert.equal(body.order.itemsPrice, 185.5);
+  assert.equal(body.order.finalTotal, 240.5);
+  assert.equal(body.order.orderStatus, "Placed");
+  await client.get("/api/v1/eats/cart/get-cart").expect(200).expect(({ body: cart }) => {
+    assert.equal(cart.data.items.length, 0, "the cart is empty after ordering");
+  });
+});
+
+test("two people cannot both buy the last plate", async () => {
+  const { items } = await makeRestaurant("LastPlate", [{ stock: 1 }]);
+  const people = await Promise.all([login("First"), login("Second")]);
+  for (const person of people) await addToCart(person.client, items[0]).expect(200);
+
+  const answers = await Promise.all(
+    people.map((person) => checkout(person.client, { paymentMethod: "cash" })),
+  );
+  assert.deepEqual(answers.map((answer) => answer.status).sort(), [200, 409]);
+  assert.equal((await FoodItem.findById(items[0]._id)).stock, 0);
+});
+
+test("checkout refuses an empty cart and an incomplete address", async () => {
+  const { items } = await makeRestaurant("Checks");
+  const { client } = await login("Chitra");
+  await checkout(client, { paymentMethod: "cash" }).expect(400);
+  await addToCart(client, items[0]).expect(200);
+  const { body } = await checkout(client, {
+    paymentMethod: "cash",
+    deliveryInfo: { ...ADDRESS, postalCode: "61" },
+  }).expect(400);
+  assert.match(body.message, /PIN code/);
+});
+
+test("order pages need a login", async () => {
+  const { request, app } = require("./helpers");
+  await request(app).get("/api/v1/eats/orders/me/myOrders").expect(401);
+  await request(app).post("/api/v1/eats/orders/checkout").send({}).expect(401);
+});

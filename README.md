@@ -1,199 +1,104 @@
 # RoyalFeast
 
-A full-stack food ordering platform for a single restaurant brand. Customers explore
-the store and its menus, load a cart, pay through Stripe Checkout, and track their
-order history. Restaurant staff manage restaurants, menus, food items, and get
-AI-generated summaries of what customers are saying about the place.
+Order food from kitchens around Thanjavur. Every dish you add lands on a banana leaf, so you see the whole meal before
+you pay.
 
-Built with the MERN stack, with Groq-powered AI features and Cloudinary image hosting.
+![The home page: a banana leaf with a dish from each kitchen](docs/home.png)
 
-## What's inside
+## Try both sides in a minute
 
-| Capability | Details |
+1. Open a kitchen and add a dish. You get a guest account by itself, so there is nothing to sign up for.
+2. Go to checkout, use the sample address and place the order.
+3. Open **Kitchen** in a second tab. Your ticket is there. Move it along and watch the order page follow.
+
+The restaurants, prices and sample reviews are made up, and no food is delivered.
+
+| Your order | The kitchen |
 |---|---|
-| Restaurant & menu browsing | Browse the restaurant list and open a menu organized by category |
-| Cart management | Add, update, and remove menu items; cart follows a single logged-in user |
-| Stripe Checkout payments | Server-side Stripe session; shipping address and delivery charge support (INR) |
-| Order history | Every completed checkout creates an order tied to the account |
-| AI food descriptions | Generate a description for a new food item from its name, category, and price |
-| AI review summaries | Condense customer reviews for a restaurant into a short sentiment summary |
-| Role-based admin panel | Admins create restaurants, menus, and food items; regular users cannot |
-| Account features | Register, login, logout, password reset email, and profile updates |
+| ![An order with four steps and the dishes on a leaf](docs/order.jpg) | ![Paper tickets in three columns: new, cooking, on the way](docs/kitchen.jpg) |
 
-## Roles
+## What it does
 
-**Diners** can search restaurants, view menus, add items to the cart, check out,
-and revisit past orders.
+- **Customers** search dishes and kitchens, fill a cart, pay by card (Stripe) or cash, follow the order live, order it
+  again, and write reviews.
+- **Kitchen staff** see new orders appear and move them from the stove to the door.
+- **Admins** add and remove restaurants, menu categories and dishes, and can let AI draft a dish description.
+- **Guests** can try everything above except the admin tools. Their data deletes itself after 24 hours.
 
-**Admins** (role on the user) get extra routes to create/delete restaurants, menu
-categories, food items, and trigger the AI tools. Access is enforced on the API
-side (`protect` + `authorizeRoles("admin")`), not just hidden in the UI.
+## Built with
 
-## The stack
+React 18, Redux Toolkit (RTK Query), React Router and Vite for the website. Node.js, Express and MongoDB (Mongoose) for
+the API. Stripe Checkout, Cloudinary, Groq and Nodemailer are optional: the API tells the website what is switched on,
+and the website hides the rest.
 
-| Layer | Technology |
+```
+browser ── website (React) ── /api/v1 ── Express ── MongoDB
+                                            ├── Stripe      card payments
+                                            ├── Cloudinary  profile photos
+                                            └── Groq        review summaries
+```
+
+## Problems worth reading about
+
+- **The last plate.** Two people can order the last dish at the same moment. Checking the stock first and reducing it
+  later would sell it twice. For a cash order the API reduces it in one step that only succeeds while enough is left, and
+  puts back what it took if another dish in the order is sold out. A card order is always accepted, because the money is
+  already taken when the API hears of it. The stock then stops at zero.
+  [`orderController.js`](backend/controllers/orderController.js)
+- **Paid, then closed the tab.** An order becomes real when Stripe confirms the money, either when the customer returns or
+  through a signed webhook. Both can arrive, in any order, and still make one order.
+  [`orderController.js`](backend/controllers/orderController.js)
+- **Two cooks, one ticket.** A cook's button sends the step the ticket was on. If someone else already moved it, the
+  API answers "already moved" and the ticket does not jump two steps.
+  [`kitchenController.js`](backend/controllers/kitchenController.js)
+- **Prices come from the server.** The browser sends only which dishes and how many. The bill is worked out from the
+  database.
+- **A new password logs out other devices.** Login cookies are httpOnly, and tokens made before the last password
+  change are refused.
+
+## Run it on your computer
+
+You need Node.js 22 or newer and MongoDB.
+
+```
+npm run setup
+cp backend/config/config.example.env backend/config/config.env
+```
+
+Put any long random text after `JWT_SECRET=` in `config.env`. Then use two terminals:
+
+```
+npm run api
+npm run web
+```
+
+Open http://localhost:5173. The sample restaurants are added on the first start.
+
+## Tests
+
+```
+npm test
+```
+
+The tests run the real API against a throw-away MongoDB database. They cover orders, stock, payments, the webhook,
+and who may do what. GitHub runs them on every push.
+
+## Where things are
+
+| Folder | What is in it |
 |---|---|
-| Frontend | React, Redux Toolkit, React Router, Axios, Vite, Bootstrap 4, React Toastify |
-| Backend | Node.js, Express, Mongoose (MongoDB), JWT + httpOnly cookies |
-| Payments | Stripe Checkout (test & live mode) |
-| Media | Cloudinary for image storage (via multer-storage-cloudinary) |
-| AI | Groq API (`openai/gpt-oss-20b`) for descriptions and review summaries |
-| Email | Nodemailer (Mailtrap SMTP for development) |
+| `frontend/src/pages` | one file per page |
+| `frontend/src/api.js` | every call the website makes to the API |
+| `frontend/scripts/draw-dishes.mjs` | the script that draws the dish pictures |
+| `backend/controllers` | what each API address does |
+| `backend/services` | review summaries and dish descriptions from the AI service |
+| `backend/models` | what is stored in MongoDB |
+| `backend/data` | the sample restaurants |
+| `api/index.js`, `vercel.json` | how it runs on Vercel, see [DEPLOY.md](DEPLOY.md) |
 
-## How it fits together
+## Background
 
-The React app talks to the Express API through a single axios instance
-(`frontend/src/utils/api.js`). In development, Vite proxies every `/api` call to
-the backend on port `8080`. The backend authenticates requests with a JWT stored
-in an httpOnly cookie, persists data in MongoDB, and calls Stripe, Cloudinary, and
-Groq as external services.
+The first version followed a MERN course. This version has its own design, drawings and data, and a new order, payment
+and kitchen flow. The course version is kept under the tag `course-version`.
 
-```
-React (Vite dev server :5173)
-        │  /api  (proxied to :8080)
-        ▼
-Express API ──► MongoDB
-   │    │    └── images → Cloudinary
-   │    ├── Stripe Checkout (payment sessions)
-   │    └── Groq API (AI description / review summary)
-```
-
-## Running it locally
-
-Prerequisites: Node 18+, a MongoDB instance (Atlas or local), and API keys for the
-features you want to exercise.
-
-1. Clone the repository
-
-   ```bash
-   git clone https://github.com/tharachand3/RoyalFeast.git
-   cd RoyalFeast
-   ```
-
-2. Start the backend
-
-   ```bash
-   cd backend
-   npm install
-   cp config/config.example.env config/config.env   # then fill in real values
-   npm run dev
-   ```
-
-3. Start the frontend
-
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-
-4. Open http://localhost:5173
-
-To load sample data, run `npm run seeder` from `backend/`.
-
-## Configuration
-
-All backend settings live in `backend/config/config.env` (gitignored — never commit
-it). Copy `config.example.env` and fill in real values. The frontend needs
-`frontend/.env.example`, where `VITE_API_BASE_URL` can point at a deployed backend
-(defaults to `/api` for same-origin setups).
-
-| Variable | Purpose |
-|---|---|
-| `PORT` | HTTP port for the API |
-| `NODE_ENV` | `DEVELOPMENT` or `PRODUCTION` (controls error verbosity, cookie flags) |
-| `DB_URI` | MongoDB connection string |
-| `JWT_SECRET` | Secret used to sign session tokens |
-| `JWT_EXPIRE` / `JWT_EXPIRES_TIME` | Token lifetime (e.g. `90D` / `90` days) |
-| `FRONTEND_URL` | Frontend origin, no trailing slash — used for CORS and Stripe return URLs |
-| `STRIPE_SECRET_KEY` / `STRIPE_API_KEY` | Stripe secret and publishable keys |
-| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Cloudinary account keys |
-| `GROQ_API_KEY` | Key for the Groq AI endpoint |
-| `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_USERNAME` / `EMAIL_PASSWORD` | SMTP credentials (Nodemailer) |
-
-## API surface
-
-All endpoints are prefixed with `/api/v1`. Authenticated endpoints require the JWT
-cookie; admin-only endpoints additionally check the user role.
-
-| Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| POST | `/users/signup` | public | Create an account |
-| POST | `/users/login` | public | Log in and set the session cookie |
-| GET | `/users/logout` | public | Clear the session cookie |
-| GET | `/users/me` | user | Current profile |
-| PUT | `/users/me/update` | user | Update profile |
-| PUT | `/users/password/update` | user | Change password |
-| POST | `/users/forgetPassword` | public | Request password reset email |
-| PATCH | `/users/resetPassword/:token` | public | Set a new password |
-| GET | `/eats/stores` | public | List restaurants |
-| POST | `/eats/stores` | admin | Create a restaurant |
-| GET | `/eats/stores/:storeId` | public | Single restaurant detail |
-| DELETE | `/eats/stores/:storeId` | admin | Remove a restaurant |
-| GET | `/eats/stores/:storeId/menus` | public | Menus for one restaurant |
-| POST | `/eats/stores/:storeId/menus` | admin | Create a menu category |
-| PATCH | `/eats/stores/:storeId/menus/:menuId/addItem` | admin | Add a food item to a menu |
-| DELETE | `/eats/stores/:storeId/menus/:menuId` | admin | Delete a menu category |
-| GET | `/eats/items/:storeId` | public | Food items for a restaurant |
-| POST | `/eats/item` | admin | Create a food item |
-| GET / PATCH / DELETE | `/eats/item/:foodId` | public / admin / admin | Manage one food item |
-| POST | `/eats/cart/add-to-cart` | user | Add an item to the cart |
-| POST | `/eats/cart/update-cart-item` | user | Change an item quantity |
-| DELETE | `/eats/cart/delete-cart-item` | user | Remove an item |
-| GET | `/eats/cart/get-cart` | user | Fetch the current cart |
-| POST | `/payment/process` | user | Create a Stripe Checkout session |
-| GET | `/stripeapi` | user | Fetch the publishable Stripe key |
-| POST | `/eats/orders/new` | user | Create an order after payment |
-| GET | `/eats/orders/me/myOrders` | user | Order history for the logged-in user |
-| GET | `/eats/orders/:id` | user | Single order detail |
-| POST | `/ai/generate-food-ai` | public | Generate a food description |
-| PUT | `/ai/admin/restaurants/:id/analyze` | public | Generate a review summary |
-
-## Project layout
-
-```
-RoyalFeast/
-├── backend/                # Express API
-│   ├── config/             # DB connection, Cloudinary setup, env config
-│   ├── controllers/        # Request handlers (auth, cart, orders, restaurants, ...)
-│   ├── models/             # Mongoose schemas
-│   ├── routes/             # Express routers
-│   ├── middlewares/        # Error handling, auth, role checks
-│   ├── services/           # Groq AI integration (descriptions, review summaries)
-│   ├── utils/              # JWT/cookie helpers, API features, email, error classes
-│   └── server.js           # App entry point
-├── frontend/               # React + Vite client
-│   ├── src/components/     # UI (layout, user, cart, orders)
-│   ├── src/redux/          # Redux Toolkit slices and async actions
-│   ├── src/utils/          # Axios instance, helpers
-│   └── vite.config.js      # Dev proxy for /api
-├── .gitignore
-└── DEPLOY.md               # Step-by-step production deployment guide
-```
-
-## Production notes
-
-- Follow `DEPLOY.md` to stand up the backend and frontend, including env setup,
-  HTTPS, cookie flags, and the Stripe test-to-live switch.
-- In production the session cookie is set with `secure` and `sameSite=None` — the
-  API must be served over HTTPS.
-- Cart and order mutations now derive the user from the JWT, so a caller cannot
-  edit another account's cart by passing a `userId` in the payload.
-
-## Roadmap
-
-- Google login and email verification
-- Live order tracking and in-app notifications
-- Coupon codes at checkout
-- Ratings and reviews with photo uploads
-- Multi-language and dark-mode support
-- A native mobile app
-
-## About the author
-
-**K. Tharachand Chowdary** — MERN Stack Developer.
-
-- GitHub: [tharachand3](https://github.com/tharachand3)
-- Email: [tharachandchowdary@gmail.com](mailto:tharachandchowdary@gmail.com)
-
-If you found RoyalFeast useful, a star on the repository would be appreciated.
+Made by K Tharachand Chowdary.

@@ -1,300 +1,162 @@
-//import required packages, files
-
+const crypto = require("crypto");
+const jwt = require("jsonwebtoken");
 const User = require("../models/user");
 const ErrorHandler = require("../utils/errorHandler");
-const catchAsyncErrors = require("../middlewares/catchAsyncErrors");
+const catchAsync = require("../middlewares/catchAsyncErrors");
 const sendToken = require("../utils/sendToken");
-const cloudinary = require("cloudinary");
-const { promisify } = require("util");
-const jwt = require("jsonwebtoken");
-const crypto = require("crypto");
-const Email = require("../utils/email");
+const cloudinary = require("../config/cloudinary");
+const { sendPasswordReset } = require("../utils/email");
+const { features, frontendUrl } = require("../config/env");
 
-//signup user => /api/v1/signup
+const DAY = 24 * 60 * 60 * 1000;
 
-exports.signup= catchAsyncErrors(async(req,res,next)=>
-    {
-    const {name,email,password,passwordConfirm,phoneNumber} = req.body
+// Only plain text is accepted. Without this, a request could send a database
+// command such as {"$gt": ""} in place of an email.
+const text = (value) => (typeof value === "string" ? value.trim() : "");
 
-    let avatar=[]
-
-    //avatar not provided
-    if(!req.body.avatar || req.body.avatar.startsWith("/images")) {
-        avatar = {
-            public_id: "default",
-            url: "/images/image.png"
-        }
-    }
-    else{
-        const result = await cloudinary.uploader.upload(req.body.avatar, {
-          folder: "avatar",
-          width: 150,
-          crop: "scale",
-        });
-        avatar = {
-            public_id: result.public_id,
-            url: result.url
-        }
-    }
-
-    const user = await User.create({
-
-        name,
-        email,
-        password,
-        passwordConfirm,
-        phoneNumber,
-        avatar
-    })
-
-    sendToken(user,200,res)
-})
-
-
-//login user => /api/v1/login
-
-exports.login = catchAsyncErrors(async(req,res,next)=>{
-
-        const {email,password} = req.body
-        if(!email || !password){
-          return next(new ErrorHandler("please enter email and password",400))
-        }
-
-        const user = await User.findOne({email}).select("+password")
-        if(!user){
-          return next(new ErrorHandler("invalid email or password",401))
-        }
-        
-        const isPasswordMatch = await user.correctPassword(password)
-
-        if(!isPasswordMatch){
-          return next(new ErrorHandler("invalid email or password",401))
-        }
-
-        sendToken(user,200,res)
-
-
-    })
-
-    //update...............
-
-// Protect Route
-exports.protect = catchAsyncErrors(async (req, res, next) => {
-
-  let token;
-
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith("Bearer")
-  ) {
-    token = req.headers.authorization.split(" ")[1];
-  } 
-  else if (req.cookies.jwt) {
-    token = req.cookies.jwt;
+const uploadAvatar = async (image) => {
+  if (!image || !features().photoUpload) return undefined;
+  if (!/^data:image\/(png|jpeg|webp);base64,/.test(image)) {
+    throw new ErrorHandler("Please choose a PNG, JPG or WebP photo", 400);
   }
+  const result = await cloudinary.uploader.upload(image, { folder: "avatars", width: 300, crop: "scale" });
+  return { public_id: result.public_id, url: result.secure_url };
+};
 
-  if (!token) {
-    return next(
-      new ErrorHandler(
-        "You are not logged in! Please log in to get access.",
-        401
-      )
-    );
+exports.signup = catchAsync(async (req, res) => {
+  const { password, passwordConfirm, avatar } = req.body;
+  const user = new User({
+    name: text(req.body.name),
+    email: text(req.body.email),
+    phoneNumber: text(req.body.phoneNumber),
+    password,
+    passwordConfirm,
+  });
+  await user.validate(); // before the photo is uploaded
+  user.avatar = await uploadAvatar(avatar);
+  await user.save();
+  sendToken(user, 201, res);
+});
+
+exports.login = catchAsync(async (req, res) => {
+  const email = text(req.body.email).toLowerCase();
+  const password = text(req.body.password) && req.body.password;
+  if (!email || !password) throw new ErrorHandler("Please enter your email and password", 400);
+
+  const user = await User.findOne({ email }).select("+password");
+  // The same answer for both cases, so nobody can test which emails exist.
+  if (!user || !(await user.correctPassword(password))) {
+    throw new ErrorHandler("Wrong email or password", 401);
   }
+  sendToken(user, 200, res);
+});
 
-  const decoded = await promisify(jwt.verify)(token, process.env.JWT_SECRET);
+// POST /api/v1/users/guest - try the site without signing up.
+// Every visitor gets a new private account that deletes itself after a day.
+exports.guestLogin = catchAsync(async (req, res) => {
+  const user = await User.create({
+    name: `Guest ${crypto.randomInt(1000, 10000)}`,
+    email: `guest-${crypto.randomUUID()}@royalfeast.example`,
+    isGuest: true,
+    expiresAt: new Date(Date.now() + DAY),
+  });
+  sendToken(user, 201, res);
+});
 
-  const currentUser = await User.findById(decoded.id);
+// Finds the person behind the login cookie, or explains what is wrong with it.
+const userFromCookie = async (req) => {
+  const token = req.cookies.jwt;
+  if (!token) throw new ErrorHandler("Please log in first", 401);
 
-if (!currentUser) {
-  return next(
-    new ErrorHandler(
-      "User no longer exists. Please login again.",
-      401
-    )
-  );
-}
-
-  if (currentUser.changedPasswordAfter(decoded.iat)) {
-
-    return next(
-      new ErrorHandler(
-        "User recently changed password ! please log in again.",
-        404
-      )
-    );
+  const { id, iat } = jwt.verify(token, process.env.JWT_SECRET);
+  const user = await User.findById(id);
+  if (!user) throw new ErrorHandler("This account no longer exists. Please log in again.", 401);
+  if (user.changedPasswordAfter(iat)) {
+    throw new ErrorHandler("Your password was changed. Please log in again.", 401);
   }
+  return user;
+};
 
-  req.user = currentUser;
-
+// Put this before every route that needs a login.
+exports.protect = catchAsync(async (req, res, next) => {
+  req.user = await userFromCookie(req);
   next();
 });
 
-
-// Get profile
-exports.getUserProfile = catchAsyncErrors(async (req, res, next) => {
-
-  const user = await User.findById(req.user.id);
-
-  res.status(200).json({
-    success: true,
-    user,
+// GET /api/v1/users/session - "is anyone logged in?" The answer may be no.
+exports.session = catchAsync(async (req, res) => {
+  const user = await userFromCookie(req).catch((error) => {
+    if (error.statusCode === 401 || error instanceof jwt.JsonWebTokenError) return null;
+    throw error;
   });
-
+  res.status(200).json({ success: true, user });
 });
 
+exports.getUserProfile = (req, res) => {
+  res.status(200).json({ success: true, user: req.user });
+};
 
-// Update Password
-exports.updatePassword = catchAsyncErrors(async (req, res, next) => {
-
+exports.updatePassword = catchAsync(async (req, res) => {
   const { oldPassword, newPassword, newPasswordConfirm } = req.body;
-
   const user = await User.findById(req.user.id).select("+password");
-
-  const isMatched = await user.correctPassword(oldPassword, user.password);
-
-  if (!isMatched) {
-    return next(new ErrorHandler("Old password is incorrect", 400));
+  if (!(await user.correctPassword(String(oldPassword || "")))) {
+    throw new ErrorHandler("The old password is not correct", 400);
   }
-
   user.password = newPassword;
   user.passwordConfirm = newPasswordConfirm;
-
   await user.save();
-
-  res.status(200).json({
-    success: true,
-    message: "Password updated successfully",
-  });
-
+  sendToken(user, 200, res); // this browser stays logged in, all others are out
 });
 
+exports.updateProfile = catchAsync(async (req, res) => {
+  const { user } = req;
+  if (user.isGuest) throw new ErrorHandler("Guests cannot change the profile. Sign up to keep one.", 403);
 
-// Update Profile
-exports.updateProfile = catchAsyncErrors(async (req, res, next) => {
-
-  const newUserData = {
-    name: req.body.name,
-    email: req.body.email,
-  };
-
-  if (req.body.avatar !== "") {
-
-    const user = await User.findById(req.user.id);
-
-    const image_id = user.avatar.public_id;
-
-    await cloudinary.uploader.destroy(image_id);
-
-    const result = await cloudinary.uploader.upload(req.body.avatar, {
-      folder: "avatars",
-      width: 150,
-      crop: "scale",
-    });
-
-    newUserData.avatar = {
-      public_id: result.public_id,
-      url: result.secure_url,
-    };
+  const changes = { name: text(req.body.name), email: text(req.body.email) };
+  const avatar = await uploadAvatar(req.body.avatar);
+  if (avatar) {
+    if (user.avatar?.public_id && user.avatar.public_id !== "default") {
+      await cloudinary.uploader.destroy(user.avatar.public_id);
+    }
+    changes.avatar = avatar;
   }
-
-  await User.findByIdAndUpdate(req.user.id, newUserData, {
-    new: true,
-    runValidators: true,
-  });
-
-  res.status(200).json({
-    success: true,
-  });
-
+  const updated = await User.findByIdAndUpdate(user._id, { $set: changes }, { new: true, runValidators: true });
+  res.status(200).json({ success: true, user: updated });
 });
 
-
-// Forgot Password
-exports.forgotPassword = catchAsyncErrors(async (req, res, next) => {
-
-  const user = await User.findOne({ email: req.body.email });
-
-  if (!user) {
-    return next(new ErrorHandler("There is no user with email address .", 404));
+exports.forgotPassword = catchAsync(async (req, res) => {
+  if (!features().passwordReset) {
+    throw new ErrorHandler("Password reset by email is not set up on this server", 503);
   }
-
-  const resetToken = user.createPasswordResetToken();
-
-  await user.save({ validateBeforeSave: false });
-
-  try {
-
-    const resetURL = `${process.env.FRONTEND_URL}/users/resetPassword/${resetToken}`;
-
-    await new Email(user, resetURL).sendPasswordReset();
-
-    res.status(200).json({
-      status: "success",
-      message: "Token sent to email!",
-    });
-
-  } catch (err) {
-
-    user.passwordResetToken = undefined;
-    user.passwordResetExpires = undefined;
-
+  const user = await User.findOne({ email: text(req.body.email).toLowerCase() });
+  if (user) {
+    const token = user.createPasswordResetToken();
     await user.save({ validateBeforeSave: false });
-
-    return next(
-      new ErrorHandler(
-        "There was an error sending the email, try again later!",
-        500
-      )
-    );
+    await sendPasswordReset(user, `${frontendUrl()}/reset-password/${token}`);
   }
-
+  // The same answer either way, so nobody can test which emails exist.
+  res.status(200).json({
+    success: true,
+    message: "If this email has an account, a reset link is on its way.",
+  });
 });
 
-
-// Reset Password
-exports.resetPassword = catchAsyncErrors(async (req, res, next) => {
-
-  const hashedToken = crypto
-    .createHash("sha256")
-    .update(req.params.token)
-    .digest("hex");
-
+exports.resetPassword = catchAsync(async (req, res) => {
   const user = await User.findOne({
-
-    passwordResetToken: hashedToken,
+    passwordResetToken: crypto.createHash("sha256").update(req.params.token).digest("hex"),
     passwordResetExpires: { $gt: Date.now() },
-
   });
-
-  if (!user) {
-    return next(new ErrorHandler("Token is invalid or has expired", 400));
-  }
+  if (!user) throw new ErrorHandler("This link has expired. Please ask for a new one.", 400);
 
   user.password = req.body.password;
   user.passwordConfirm = req.body.passwordConfirm;
-
   user.passwordResetToken = undefined;
   user.passwordResetExpires = undefined;
-
   await user.save();
-
   sendToken(user, 200, res);
-
 });
 
-
-// Logout
-exports.logout = catchAsyncErrors(async (req, res, next) => {
-
-  res.cookie("jwt", null, {
-    expires: new Date(Date.now()),
-    httpOnly: true,
-  });
-
-  res.status(200).json({
-    success: true,
-    message: "Logged out",
-  });
-
-});
+exports.logout = (req, res) => {
+  res.clearCookie("jwt", sendToken.cookieOptions());
+  res.status(200).json({ success: true, message: "Logged out" });
+};

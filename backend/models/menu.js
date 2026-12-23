@@ -1,28 +1,14 @@
 const mongoose = require("mongoose");
 
-const menuSchema = new mongoose.Schema(
-  {
-    menu: [
-      {
-        category: { type: String },
-        items: [
-          {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "FoodItem",
-          },
-        ],
-      },
-    ],
-    restaurant: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Restaurant",
+// One menu per restaurant, split into categories such as "Tiffin" or "Sweets".
+const menuSchema = new mongoose.Schema({
+  restaurant: { type: mongoose.Schema.Types.ObjectId, ref: "Restaurant", index: true },
+  menu: [
+    {
+      category: { type: String, required: true, trim: true, maxlength: 40 },
+      items: [{ type: mongoose.Schema.Types.ObjectId, ref: "FoodItem" }],
     },
-  },
-  {
-    toJSON: { virtuals: true },
-    toObject: { virtuals: true },
-  },
-);
+  ],
+});
 
-Menu = mongoose.model("Menu", menuSchema);
-module.exports = Menu;
+module.exports = mongoose.model("Menu", menuSchema);

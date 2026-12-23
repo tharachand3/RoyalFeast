@@ -1,0 +1,38 @@
+.welcome { background: var(--plum); color: var(--white); overflow: hidden; }
+.welcome-inner { max-width: var(--page); margin: 0 auto; padding: 36px 24px 56px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: center; }
+.welcome h1 { color: var(--white); font-size: clamp(2.6rem, 1.6rem + 4vw, 4.6rem); line-height: 0.94; }
+.welcome-words > * + * { margin-top: 20px; }
+.welcome-words p { max-width: 44ch; font-size: 1.15rem; }
+.welcome .leaf { width: 128%; } /* the cut end runs off the page, like on a table */
+.ideas { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.ideas a { color: #ffd884; font-weight: 600; }
+
+.places-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.places-top h2 { margin-right: auto; }
+.sort { font-weight: 550; }
+.sort select { width: auto; padding: 7px 10px; }
+
+.place { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 40px; align-items: center; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.place h3 { font-size: 2rem; }
+.place h3 a { text-decoration: none; }
+.place h3 a::after { content: ""; position: absolute; inset: 0; } /* the whole row opens the menu */
+.place:hover h3 a { text-decoration: underline; text-decoration-thickness: 3px; }
+.place h3 a:focus-visible { outline: none; }
+.place:has(h3 a:focus-visible) { outline: 3px solid var(--plum); outline-offset: 2px; }
+.place-words > p { margin-top: 6px; }
+.place-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; color: var(--ink-soft); }
+.place-facts .stars { color: var(--ink); }
+.place-dishes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.place-dishes li { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; }
+.place-dishes span { margin-top: 8px; }
+.place-dishes b { font-weight: 650; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  .welcome-inner { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 28px 18px 36px; }
+  .welcome .leaf { width: 122%; }
+  .place { grid-template-columns: minmax(0, 1fr); padding: 22px 0; }
+}
+@media (max-width: 520px) {
+  .place-dishes { gap: 8px; font-size: 0.95rem; }
+  .places-top h2 { flex-basis: 100%; }
+}

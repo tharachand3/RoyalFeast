@@ -1,17 +1,11 @@
-const express = require("express");
-const router = express.Router();
+const router = require("express").Router();
+const { protect } = require("../controllers/authController");
+const orders = require("../controllers/orderController");
 
-const {
-  newOrder,
-  getSingleOrder,
-  myOrders,
-} = require("../controllers/orderController");
-
-const authController = require("../controllers/authController");
-
-router.route("/new").post(authController.protect, newOrder);
-
-router.route("/:id").get(authController.protect, getSingleOrder);
-router.route("/me/myOrders").get(authController.protect, myOrders);
+router.use(protect);
+router.post("/checkout", orders.checkout);
+router.post("/confirm", orders.confirmPayment);
+router.get("/me/myOrders", orders.myOrders);
+router.get("/:id", orders.getSingleOrder);
 
 module.exports = router;

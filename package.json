@@ -1,0 +1,17 @@
+{
+  "name": "royalfeast",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Order food on a banana leaf: a MERN food-ordering app with a customer side and a kitchen side.",
+  "author": "K Tharachand Chowdary",
+  "license": "ISC",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "setup": "npm ci --prefix backend && npm ci --prefix frontend",
+    "api": "npm run dev --prefix backend",
+    "web": "npm run dev --prefix frontend",
+    "test": "npm test --prefix backend",
+    "lint": "npm run lint --prefix frontend",
+    "build": "npm run build --prefix frontend"
+  }
+}

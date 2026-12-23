@@ -1,26 +1,11 @@
-const express = require("express");
-const router = express.Router();
-const authController = require("../controllers/authController");
-const cartController = require("../controllers/cartController");
+const router = require("express").Router();
+const { protect } = require("../controllers/authController");
+const cart = require("../controllers/cartController");
 
-// Add to cart
-router.post(
-  "/add-to-cart",
-  authController.protect,
-  cartController.addItemToCart
-);
-
-// Update cart item quantity
-router.post(
-  "/update-cart-item",
-  authController.protect,
-  cartController.updateCartItemQuantity
-);
-router.delete(
-  "/delete-cart-item",
-  authController.protect,
-  cartController.deleteCartItem
-);
-router.get("/get-cart", authController.protect, cartController.getCartItem);
+router.use(protect);
+router.get("/get-cart", cart.getCartItem);
+router.post("/add-to-cart", cart.addItemToCart);
+router.post("/update-cart-item", cart.updateCartItemQuantity);
+router.delete("/delete-cart-item", cart.deleteCartItem);
 
 module.exports = router;
