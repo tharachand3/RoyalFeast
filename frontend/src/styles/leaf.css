@@ -1,0 +1,11 @@
+.leaf { position: relative; aspect-ratio: 1000 / 520; background: url("/leaf.svg") center / 100% 100% no-repeat; }
+.leaf-dish { position: absolute; transform: translate(-50%, -50%); animation: serve 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+.leaf-dish img { width: 100%; }
+.leaf-dish a { display: block; border-radius: 50%; }
+.leaf-dish a:hover img { transform: scale(1.07); }
+.leaf-dish a img { transition: transform 0.15s; }
+.leaf-dish a:focus-visible { outline-color: var(--turmeric); outline-offset: 2px; border-radius: 50%; }
+.leaf-count { position: absolute; right: 0; top: 0; min-width: 1.7em; padding: 0 0.4em; border-radius: 1em; background: var(--plum); color: var(--white); font-weight: 700; line-height: 1.7; text-align: center; box-shadow: 0 0 0 2px var(--white); }
+.leaf-more { aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: var(--white); color: var(--plum); font-weight: 700; font-size: 1.25rem; }
+.leaf-empty { position: absolute; inset: 0; display: grid; place-items: start center; padding: 13% 14% 0 24%; color: var(--white); font-size: 1.15rem; font-weight: 600; text-align: center; }
+@keyframes serve { from { opacity: 0; transform: translate(-50%, -85%) scale(0.7); } }

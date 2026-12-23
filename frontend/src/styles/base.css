@@ -1,0 +1,162 @@
+/* Colours of a silk sari: banana-flower plum with turmeric gold.
+   Green is kept for the leaf and the veg mark, and used nowhere else. */
+:root {
+  --ink: #2c0e1e;
+  --ink-soft: #6b5060;
+  --plum: #6d1a41;
+  --plum-deep: #3c0c23;
+  --turmeric: #f4b223;
+  --turmeric-deep: #e09c06;
+  --mist: #f7f2f4;
+  --line: #e4d8de;
+  --chilli: #b32b15;
+  --veg: #23722b;
+  --white: #ffffff;
+  --page: 1160px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+img { display: block; max-width: 100%; height: auto; }
+
+html { color-scheme: light; scroll-padding-top: 90px; }
+body {
+  font: 400 1.0625rem/1.5 "Anek Latin Variable", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--white);
+}
+#root { min-height: 100dvh; display: flex; flex-direction: column; }
+main { flex: 1; }
+
+/* Narrow, heavy letters, like the painted boards above small restaurants. */
+h1, h2, h3, .wordmark { font-stretch: 80%; font-weight: 750; line-height: 1.02; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: clamp(2.1rem, 1.5rem + 2.6vw, 3.25rem); color: var(--plum); }
+h2 { font-size: clamp(1.5rem, 1.3rem + 0.9vw, 1.9rem); }
+h3 { font-size: 1.3rem; }
+
+a { color: var(--plum); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--plum); outline-offset: 3px; border-radius: 4px; }
+.top :focus-visible, .welcome :focus-visible, .kitchen :focus-visible { outline-color: var(--turmeric); }
+
+.page { width: 100%; max-width: var(--page); margin: 0 auto; padding: 40px 24px 72px; }
+.narrow { max-width: 480px; }
+.narrow > * + *, .narrow form > * + * { margin-top: 18px; }
+.narrow form + form { margin-top: 40px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hint { color: var(--ink-soft); font-size: 0.95rem; }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 10px 16px; background: var(--turmeric); color: var(--ink); }
+.skip:focus { top: 12px; }
+
+/* ---- buttons ---- */
+.button {
+  display: inline-block; padding: 11px 20px; border: 2px solid transparent; border-radius: 10px;
+  background: var(--turmeric); color: var(--ink); font: inherit; font-weight: 650; line-height: 1.3;
+  text-align: center; text-decoration: none; cursor: pointer; touch-action: manipulation;
+}
+.button:hover { background: var(--turmeric-deep); }
+.button.quiet { background: transparent; border-color: var(--plum); color: var(--plum); }
+.button.quiet:hover { background: var(--mist); }
+.button.small { padding: 7px 18px; }
+.button.wide { width: 100%; }
+.button:disabled { opacity: 0.55; cursor: default; }
+.link { padding: 0; border: 0; background: none; color: var(--plum); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
+.link.danger { color: var(--chilli); font-weight: 500; }
+.link:disabled { opacity: 0.55; cursor: default; }
+
+/* ---- top and bottom ---- */
+.top { position: sticky; top: 0; z-index: 5; background: var(--plum); color: var(--white); }
+.top-inner { max-width: var(--page); margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 14px 28px; }
+.wordmark { display: flex; align-items: center; gap: 10px; color: var(--white); font-size: 1.7rem; text-decoration: none; }
+.top nav { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.top nav a { padding: 8px 12px; border-radius: 8px; color: var(--white); font-weight: 550; text-decoration: none; white-space: nowrap; }
+.top nav a:hover, .top nav a.active { background: var(--plum-deep); }
+.top nav .cart-link { background: var(--turmeric); color: var(--ink); font-weight: 650; }
+.top nav .cart-link:hover, .top nav .cart-link.active { background: var(--turmeric-deep); }
+.cart-link b { display: inline-block; min-width: 1.5em; margin-left: 4px; padding: 0 5px; border-radius: 1em; background: var(--ink); color: var(--white); text-align: center; font-weight: 650; animation: bump 0.3s; }
+@keyframes bump { 40% { transform: scale(1.3); } }
+
+.bottom { border-top: 1px solid var(--line); padding: 28px max(24px, calc((100% - var(--page)) / 2 + 24px)); color: var(--ink-soft); font-size: 0.98rem; }
+.bottom p { max-width: 70ch; }
+.bottom p + p { margin-top: 6px; }
+
+/* ---- search ---- */
+.search { flex: 1; max-width: 420px; display: flex; }
+.search input { flex: 1; min-width: 0; padding: 9px 14px; border: 2px solid transparent; border-radius: 10px 0 0 10px; background: var(--white); color: var(--ink); font: inherit; }
+.search .button { border-radius: 0 10px 10px 0; padding: 9px 16px; }
+.search.big { max-width: 480px; }
+.search.big input { padding: 14px 18px; font-size: 1.15rem; }
+.search.big .button { padding: 14px 22px; }
+.search input:focus-visible { outline-offset: 0; }
+
+/* ---- forms ---- */
+.field label, .photo-field label, legend { display: block; margin-bottom: 6px; padding: 0; font-weight: 600; }
+.field input, .field textarea, select {
+  width: 100%; padding: 11px 13px; border: 1.5px solid #a78e9b; border-radius: 8px; background: var(--white); color: var(--ink); font: inherit;
+}
+.field textarea { resize: vertical; }
+.field input:focus, .field textarea:focus { border-color: var(--plum); outline: 2px solid var(--plum); outline-offset: 0; }
+.field .hint { margin-top: 5px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-error { padding: 10px 14px; border-left: 5px solid var(--chilli); background: #fdf0ed; color: #7f1d0c; font-weight: 550; }
+.photo-field { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.photo-field img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+.photo-field input { border: 0; padding: 4px 0; }
+.switch { display: inline-flex; align-items: center; gap: 9px; font-weight: 550; cursor: pointer; }
+.switch input, .pay input { width: 20px; height: 20px; accent-color: var(--plum); flex: none; }
+.tip { padding: 13px 16px; border-radius: 10px; background: #fff5da; }
+.or-guest { padding-top: 26px; border-top: 1px solid var(--line); }
+.or-guest > * + * { margin-top: 10px; }
+
+/* ---- small parts ---- */
+.status { padding-block: 48px; }
+.status > * + *, .status [role="alert"] > * + * { margin-top: 14px; }
+.stars { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.stars svg { fill: var(--turmeric-deep); margin-top: -3px; }
+.stars.none { color: var(--ink-soft); }
+.dish-picture { border-radius: 50%; object-fit: cover; flex: none; }
+.veg-mark { display: inline-block; position: relative; width: 17px; height: 17px; border: 2px solid var(--veg); border-radius: 3px; vertical-align: -2px; }
+.veg-mark::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--veg); }
+.veg-mark.non-veg { border-color: #8a3a1b; }
+.veg-mark.non-veg::before { inset: 2px; border-radius: 0; background: #8a3a1b; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.pure-veg { color: var(--veg); font-weight: 600; white-space: nowrap; }
+
+.stepper { display: inline-flex; align-items: center; border: 2px solid var(--plum); border-radius: 10px; overflow: hidden; }
+.stepper button { width: 38px; height: 38px; border: 0; background: var(--white); color: var(--plum); font: inherit; font-size: 1.35rem; font-weight: 600; line-height: 1; cursor: pointer; }
+.stepper button:hover:not(:disabled) { background: var(--mist); }
+.stepper button:disabled { color: #b9a4af; cursor: default; }
+.stepper button:focus-visible { outline-offset: -4px; }
+.stepper output { min-width: 28px; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.bill { font-variant-numeric: tabular-nums; }
+.bill div { display: flex; justify-content: space-between; padding: 5px 0; }
+.bill .bill-total { margin-top: 6px; padding-top: 12px; border-top: 2px solid var(--ink); font-size: 1.3rem; font-weight: 700; }
+
+dialog { width: min(500px, calc(100vw - 32px)); padding: 26px; border: 0; border-radius: 14px; color: var(--ink); }
+dialog::backdrop { background: rgb(60 12 35 / 0.6); }
+dialog h2 { color: var(--plum); }
+dialog > * + *, dialog form > * + * { margin-top: 16px; }
+.dialog-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.toast { font-weight: 550; color: var(--ink) !important; }
+
+@media (max-width: 720px) {
+  .page { padding: 28px 18px 56px; }
+  .bottom { padding-inline: 18px; }
+  .top { position: static; } /* leaves the small screen to the menu */
+  .top-inner { padding: 10px 18px; flex-wrap: wrap; gap: 12px; }
+  .top .search { order: 3; flex-basis: 100%; max-width: none; }
+  .wordmark { font-size: 1.45rem; }
+  .wordmark img { width: 28px; }
+  .top nav { gap: 0; margin-right: -6px; }
+  .top nav a { padding: 8px 9px; }
+}
+@media (max-width: 460px) {
+  .wordmark { font-size: 0; gap: 0; } /* only the leaf; the name is still read aloud */
+  .wordmark img { width: 34px; }
+  .top nav a { padding: 8px 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

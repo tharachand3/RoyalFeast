@@ -1,0 +1,43 @@
+.restaurant-top > * + * { margin-top: 8px; }
+.restaurant-top .tagline { font-size: 1.2rem; }
+.restaurant-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 56px; margin-top: 34px; align-items: start; }
+.menu-part + .menu-part { margin-top: 38px; }
+.menu-part > h2 { padding-bottom: 10px; border-bottom: 3px solid var(--plum); }
+
+.dish-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.dish-row p { margin-top: 4px; color: var(--ink-soft); }
+.dish-buy { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.dish-buy > b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+
+.your-leaf { position: sticky; top: 92px; }
+.your-leaf-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; }
+.your-leaf-bar b { font-size: 1.3rem; }
+.your-leaf-bar .button { flex: none; }
+
+.reviews { margin-top: 56px; }
+.reviews > * + * { margin-top: 20px; }
+.review-list li { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.summary { padding: 18px 20px; border-radius: 12px; background: var(--mist); }
+.summary ul { margin: 8px 0; padding-left: 20px; list-style: disc; }
+.review-form { max-width: 520px; }
+.review-form > * + * { margin-top: 14px; }
+.rate { display: flex; gap: 2px; }
+.rate label { cursor: pointer; border-radius: 6px; }
+.rate input { position: absolute; opacity: 0; }
+.rate svg { fill: var(--line); stroke: var(--ink-soft); stroke-width: 0.8; display: block; }
+.rate .on svg { fill: var(--turmeric); stroke: var(--turmeric-deep); }
+.rate label:has(:focus-visible) { outline: 3px solid var(--plum); }
+.admin-row { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+
+@media (max-width: 960px) {
+  .restaurant-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 24px; }
+  /* On phones the leaf stays at the bottom of the screen as a small bar. */
+  .your-leaf { position: sticky; top: auto; bottom: 0; margin: 0 -18px; padding: 12px 18px; background: var(--white); border-top: 1px solid var(--line); }
+  .your-leaf .leaf { display: none; }
+  .your-leaf-bar { margin: 0; }
+  .your-leaf:not(:has(.your-leaf-bar)) { display: none; }
+}
+@media (max-width: 520px) {
+  .dish-row { gap: 12px; grid-template-columns: 68px minmax(0, 1fr) auto; }
+  .dish-row p { font-size: 0.98rem; }
+}

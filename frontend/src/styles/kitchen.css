@@ -1,0 +1,25 @@
+/* Big and dark, so it can be read from the stove. */
+.kitchen { background: var(--plum-deep); color: var(--white); min-height: 78vh; }
+.kitchen-inner { max-width: var(--page); margin: 0 auto; padding: 32px 24px 72px; }
+.kitchen-inner > * + * { margin-top: 14px; }
+.kitchen h1 { color: var(--white); }
+.kitchen .kitchen-inner > p a { color: #ffd884; }
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.kitchen-inner > .board { margin-top: 28px; }
+.board h2 span { color: var(--turmeric); }
+.board section > ul { display: grid; gap: 16px; margin-top: 14px; }
+.nothing { margin-top: 14px; color: #d9bfcc; }
+
+/* A paper ticket with a torn lower edge. */
+.ticket { padding: 16px 18px 26px; background: var(--white); color: var(--ink); --tooth: 10px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tooth)), 95% 100%, 90% calc(100% - var(--tooth)), 85% 100%, 80% calc(100% - var(--tooth)), 75% 100%, 70% calc(100% - var(--tooth)), 65% 100%, 60% calc(100% - var(--tooth)), 55% 100%, 50% calc(100% - var(--tooth)), 45% 100%, 40% calc(100% - var(--tooth)), 35% 100%, 30% calc(100% - var(--tooth)), 25% 100%, 20% calc(100% - var(--tooth)), 15% 100%, 10% calc(100% - var(--tooth)), 5% 100%, 0 calc(100% - var(--tooth))); }
+.ticket-top { display: flex; justify-content: space-between; gap: 12px; }
+.ticket ul { margin: 10px 0; font-size: 1.3rem; line-height: 1.35; }
+.ticket ul b { display: inline-block; min-width: 1.3em; color: var(--plum); }
+.ticket-note { padding: 6px 10px; background: #fff0c4; }
+.ticket-place { margin: 8px 0 12px; color: var(--ink-soft); }
+.age { font-weight: 650; font-variant-numeric: tabular-nums; }
+.age.soon { padding: 0 8px; background: var(--turmeric); }
+.age.late { padding: 0 8px; background: var(--chilli); color: var(--white); }
+.ticket .button:focus-visible { outline-color: var(--plum); }
+
+@media (max-width: 860px) { .board { grid-template-columns: minmax(0, 1fr); } }
