@@ -20,8 +20,10 @@ free plans that do not expire.
 
 ## 2. Add the database
 
-1. Open the project, then **Storage**, **Create Database**, **MongoDB Atlas**.
-2. Pick the free plan and the Mumbai region, and connect it to this project. Vercel fills in `MONGODB_URI` by itself.
+1. Open https://vercel.com/marketplace/mongodbatlas and choose **Install**. Take the **Free** cluster, the **Free plan** and
+   the region closest to your visitors. For India that is Mumbai.
+2. When the cluster is ready, connect it to this project: **Projects**, then **Connect Project**. Vercel fills in
+   `MONGODB_URI` by itself.
 3. Open **Deployments** and redeploy the latest one, so it can see the new setting.
 
 The first visit adds the sample restaurants.
@@ -47,7 +49,9 @@ For the webhook, add an endpoint in Stripe with the address `https://YOUR-SITE/a
 
 ## 4. How it stays online
 
-- Every push to `main` is tested on GitHub and deployed by Vercel.
+- Every push to `main` is tested on GitHub. When the repository is connected under **Settings**, **Git**, Vercel also
+  publishes it.
+- The site runs on Node.js 24, the version that the tests use. `package.json` says so.
 - Atlas pauses a free cluster that nobody uses for 30 days. Vercel opens `/api/v1/health` once a day, which reads from
   the database, so that never happens.
 - Guest accounts and their orders delete themselves after 24 hours, so the free storage does not fill up.
