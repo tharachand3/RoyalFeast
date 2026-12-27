@@ -358,6 +358,22 @@ test("a broken request is the visitor's mistake, not a server error", async () =
   await request(app).get("/api/v1/eats/stores/%E0%A4%A").expect(400);
 });
 
+test("a preview on Vercel uses its own database, not the live one", () => {
+  const { databaseName } = require("../config/env");
+  const atlas = "mongodb+srv://user:secret@cluster.example.net/?retryWrites=true";
+  const named = "mongodb://127.0.0.1:27017/royalfeast_test";
+  assert.equal(databaseName(atlas), "royalfeast");
+  assert.equal(databaseName(named), undefined, "a name in the address is used as it is");
+
+  process.env.VERCEL_ENV = "preview";
+  try {
+    assert.equal(databaseName(atlas), "royalfeast_preview");
+    assert.equal(databaseName(named), "royalfeast_preview");
+  } finally {
+    delete process.env.VERCEL_ENV;
+  }
+});
+
 test("a missing login secret is reported at once, and no half-made account stays behind", async () => {
   const secret = process.env.JWT_SECRET;
   process.env.JWT_SECRET = "";

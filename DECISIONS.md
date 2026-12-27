@@ -470,3 +470,20 @@ that moment, the clean-up cannot run. DEPLOY.md now says what to do then.
 
 **Where:** `seed.js`
 **Test:** "if adding the sample data stops halfway, the next start can do it again"
+
+---
+
+## 25. A preview must not touch the live database
+
+**What was wrong.** Vercel can publish a preview of an unfinished branch. The database address is set for the live site
+and for previews, so a preview would have read and changed real orders.
+
+**Options**
+1. Remember to change the setting in Vercel. Easy to forget, and nobody sees that it is missing.
+2. Let the code choose: on a preview it always uses a separate database called `royalfeast_preview`.
+
+**Choice: 2.** Vercel tells the code where it runs (`VERCEL_ENV`), and the sample data fills the preview database by
+itself.
+
+**Where:** `config/env.js` (`databaseName`)
+**Test:** "a preview on Vercel uses its own database, not the live one"

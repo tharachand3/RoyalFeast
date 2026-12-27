@@ -11,6 +11,15 @@ const has = (...names) => names.every((name) => Boolean(process.env[name]));
 const isProduction = () =>
   (process.env.NODE_ENV || "").toLowerCase() === "production";
 
+// A preview on Vercel runs code that is not finished yet, often with the same
+// database address as the live site. It gets its own database there, so it can
+// never change real orders.
+const databaseName = (uri) => {
+  if (process.env.VERCEL_ENV === "preview") return "royalfeast_preview";
+  const namesADatabase = /^mongodb(\+srv)?:\/\/[^/]+\/[^?]+/.test(uri);
+  return namesADatabase ? undefined : "royalfeast";
+};
+
 // Without the secret nobody can log in, but the menus would still look fine.
 // It is better to say so at once than at the first login.
 const checkSecret = () => {
@@ -34,4 +43,4 @@ const features = () => ({
   aiSummaries: has("GROQ_API_KEY"),
 });
 
-module.exports = { isProduction, checkSecret, frontendUrl, features };
+module.exports = { isProduction, databaseName, checkSecret, frontendUrl, features };

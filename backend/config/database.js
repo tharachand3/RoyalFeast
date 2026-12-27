@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const ErrorHandler = require("../utils/errorHandler");
+const { databaseName } = require("./env");
 
 // The hosting starts several short-lived copies of this server. Keeping the
 // promise here means each copy connects once and every request reuses it.
@@ -12,9 +13,8 @@ const connectDatabase = async () => {
   }
 
   if (!connecting) {
-    const namesADatabase = /^mongodb(\+srv)?:\/\/[^/]+\/[^?]+/.test(uri);
     connecting = mongoose.connect(uri, {
-      dbName: namesADatabase ? undefined : "royalfeast",
+      dbName: databaseName(uri),
       serverSelectionTimeoutMS: 8000,
       maxPoolSize: 5,
     });
