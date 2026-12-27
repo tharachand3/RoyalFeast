@@ -358,6 +358,17 @@ test("a broken request is the visitor's mistake, not a server error", async () =
   await request(app).get("/api/v1/eats/stores/%E0%A4%A").expect(400);
 });
 
+test("online, the login cookie travels only over https", () => {
+  const { cookieOptions } = require("../utils/sendToken");
+  assert.equal(cookieOptions().secure, false, "http://localhost must still work");
+  process.env.VERCEL = "1"; // Vercel sets this by itself
+  try {
+    assert.equal(cookieOptions().secure, true);
+  } finally {
+    delete process.env.VERCEL;
+  }
+});
+
 test("a preview on Vercel uses its own database, not the live one", () => {
   const { databaseName } = require("../config/env");
   const atlas = "mongodb+srv://user:secret@cluster.example.net/?retryWrites=true";

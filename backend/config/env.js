@@ -8,8 +8,9 @@ if (process.env.NODE_ENV !== "test") {
 
 const has = (...names) => names.every((name) => Boolean(process.env[name]));
 
+// Vercel always runs over https, also when nobody has set NODE_ENV there.
 const isProduction = () =>
-  (process.env.NODE_ENV || "").toLowerCase() === "production";
+  Boolean(process.env.VERCEL) || (process.env.NODE_ENV || "").toLowerCase() === "production";
 
 // A preview on Vercel runs code that is not finished yet, often with the same
 // database address as the live site. It gets its own database there, so it can

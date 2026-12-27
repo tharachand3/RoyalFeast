@@ -506,3 +506,20 @@ the newer versions were allowed by `package.json` already. Only the lock file st
 online, so mongoose comes first.
 
 **Where:** `backend/package-lock.json`
+
+---
+
+## 27. The login cookie and https
+
+**What was wrong.** The login cookie is marked "https only" when the server knows that it runs online. The code asked only
+for `NODE_ENV=production`, and nothing in this project sets that. It depended on the hosting to do it silently.
+
+**Options**
+1. Write one more step into DEPLOY.md.
+2. Also accept `VERCEL`, which the hosting always sets.
+
+**Choice: 2.** A safe default is better than a step that somebody can forget. On `http://localhost` the cookie still
+works without https.
+
+**Where:** `config/env.js` (`isProduction`)
+**Test:** "online, the login cookie travels only over https"
