@@ -487,3 +487,22 @@ itself.
 
 **Where:** `config/env.js` (`databaseName`)
 **Test:** "a preview on Vercel uses its own database, not the live one"
+
+---
+
+## 26. Safer versions of the packages we already use
+
+**What was wrong.** `npm audit` listed 19 packages with known security problems, among them Express and axios. Most of
+the newer versions were allowed by `package.json` already. Only the lock file still held the old ones.
+
+**Options**
+1. `npm audit fix --force`. It also installs new main versions, which may break things.
+2. `npm audit fix`. It only takes versions that `package.json` allows.
+
+**Choice: 2.** The list went from 19 to 4, `package.json` did not change, and all tests pass.
+
+**Still open:** the last 4 need a new main version: mongoose 7 to 9 (this also fixes its part `mongodb`), nodemailer 6 to
+11 and cloudinary 1 to 2. Do them one at a time, each with its own tests. Emails and photo uploads are not switched on
+online, so mongoose comes first.
+
+**Where:** `backend/package-lock.json`
