@@ -10,18 +10,24 @@ import { useTitle } from "../lib/hooks";
 
 function ProfileForm({ user }) {
   const [save, { isLoading, error }] = useUpdateProfileMutation();
-  const [form, setForm] = useState({ name: user.name, email: user.email });
+  const [form, setForm] = useState({ name: user.name, email: user.email, password: "" });
+  const newEmail = form.email.trim().toLowerCase() !== user.email;
 
   const submit = async (event) => {
     event.preventDefault();
     const result = await save(form);
-    if (!result.error) toast.success("Profile saved");
+    if (result.error) return;
+    setForm({ ...form, password: "" });
+    toast.success("Profile saved");
   };
   return (
     <form onSubmit={submit}>
       <h2>Your details</h2>
       <Field label="Name" autoComplete="name" maxLength="30" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
       <Field label="Email" type="email" autoComplete="email" required value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+      {newEmail && (
+        <Field label="Current password" type="password" autoComplete="current-password" required hint="Needed to change the email." value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
+      )}
       <PhotoField current={user.avatar?.url} onChange={(avatar) => setForm({ ...form, avatar })} />
       <FormError error={error} />
       <button className="button quiet" disabled={isLoading}>{isLoading ? "Saving…" : "Save details"}</button>

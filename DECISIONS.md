@@ -236,3 +236,21 @@ When a guest account was deleted after its day, or the password was changed on a
 **Where:** `api.js` (`askAndNoticeLogout`)
 **Checked in a browser:** with the login cookie removed, the next click shows **Log in**, and the click after that starts
 a new guest.
+
+---
+
+## 12. Changing the email needs the password
+
+**What was wrong.** Changing the password always asked for the old one. Changing the email did not, although a password
+reset goes to that email. So the two steps were not equally safe on a computer that somebody left open.
+
+**Options**
+1. Send a link to the old and the new address. This is the strongest way, but it needs email to be set up, and online it
+   is not.
+2. Ask for the current password when the email changes.
+
+**Choice: 2.** Changing only the name still needs no password. The field appears only when the email is different, so the
+form stays short. Both forms also have an hourly limit now, like login has.
+
+**Where:** `authController.js` (`checkPassword`), `routes/auth.js`, `Account.jsx`
+**Test:** "changing the email needs the password, changing the name does not"

@@ -104,12 +104,15 @@ exports.getUserProfile = (req, res) => {
   res.status(200).json({ success: true, user: req.user });
 };
 
+// For steps that could lock the owner out. An open browser is not enough for them.
+const checkPassword = async (user, password, message) => {
+  if (!(await user.correctPassword(String(password || "")))) throw new ErrorHandler(message, 400);
+};
+
 exports.updatePassword = catchAsync(async (req, res) => {
   const { oldPassword, newPassword, newPasswordConfirm } = req.body;
   const user = await User.findById(req.user.id).select("+password");
-  if (!(await user.correctPassword(String(oldPassword || "")))) {
-    throw new ErrorHandler("The old password is not correct", 400);
-  }
+  await checkPassword(user, oldPassword, "The old password is not correct");
   user.password = newPassword;
   user.passwordConfirm = newPasswordConfirm;
   await user.save();
@@ -120,7 +123,11 @@ exports.updateProfile = catchAsync(async (req, res) => {
   const { user } = req;
   if (user.isGuest) throw new ErrorHandler("Guests cannot change the profile. Sign up to keep one.", 403);
 
-  const changes = { name: text(req.body.name), email: text(req.body.email) };
+  const changes = { name: text(req.body.name), email: text(req.body.email).toLowerCase() };
+  if (changes.email !== user.email) {
+    const account = await User.findById(user._id).select("+password");
+    await checkPassword(account, req.body.password, "Please enter your current password to change the email");
+  }
   const avatar = await uploadAvatar(req.body.avatar);
   if (avatar) {
     if (user.avatar?.public_id && user.avatar.public_id !== "default") {

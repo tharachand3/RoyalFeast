@@ -11,7 +11,7 @@ router.post("/forgetPassword", limitTo(5, 60), auth.forgotPassword);
 router.patch("/resetPassword/:token", limitTo(10, 60), auth.resetPassword);
 
 router.get("/me", auth.protect, auth.getUserProfile);
-router.put("/me/update", auth.protect, auth.updateProfile);
-router.put("/password/update", auth.protect, auth.updatePassword);
+router.put("/me/update", limitTo(30, 60), auth.protect, auth.updateProfile);
+router.put("/password/update", limitTo(15, 15), auth.protect, auth.updatePassword);
 
 module.exports = router;

@@ -253,6 +253,20 @@ test("login does not accept database operators, and hides the token", async () =
   assert.equal(body.data.user.password, undefined);
 });
 
+test("changing the email needs the password, changing the name does not", async () => {
+  const { client, email } = await login("Divya");
+  const update = (body) => client.put("/api/v1/users/me/update").send(body);
+
+  await update({ name: "Divya R", email }).expect(200);
+  await update({ name: "Divya R", email: "other@example.com" }).expect(400);
+  await update({ name: "Divya R", email: "other@example.com", password: "wrong-one" }).expect(400);
+  assert.equal(await User.countDocuments({ email: "other@example.com" }), 0);
+
+  const { body } = await update({ name: "Divya R", email: "other@example.com", password: PASSWORD }).expect(200);
+  assert.equal(body.user.email, "other@example.com");
+  assert.equal(body.user.password, undefined);
+});
+
 test("a new password logs out older sessions", async () => {
   const { client, email } = await login("Old");
   await new Promise((resolve) => setTimeout(resolve, 1100));
