@@ -140,7 +140,8 @@ const placeCashOrder = async (order, cartId) => {
     if (mine) {
       const items = order.orderItems.map(({ fooditem, quantity }) => ({ foodItem: fooditem, quantity }));
       // If the customer already started another cart, that one stays.
-      await Cart.create({ user: order.user, restaurant: order.restaurant, items }).catch(() => {});
+      const { user, restaurant, expiresAt } = order;
+      await Cart.create({ user, restaurant, expiresAt, items }).catch(() => {});
     }
     throw error;
   }

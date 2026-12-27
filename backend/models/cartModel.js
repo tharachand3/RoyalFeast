@@ -11,6 +11,7 @@ const cartSchema = new mongoose.Schema({
       quantity: { type: Number, required: true, min: 1 },
     },
   ],
+  expiresAt: { type: Date, expires: 0 }, // a guest's cart deletes itself with the account
   createdAt: { type: Date, default: Date.now },
 });
 

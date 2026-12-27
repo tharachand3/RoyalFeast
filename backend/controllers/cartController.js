@@ -52,7 +52,7 @@ exports.addItemToCart = catchAsync(async (req, res) => {
     });
   }
 
-  cart = cart || new Cart({ user: req.user._id });
+  cart = cart || new Cart({ user: req.user._id, expiresAt: req.user.expiresAt });
   if (!sameRestaurant || replace) {
     cart.restaurant = foodItem.restaurant;
     cart.items = [];

@@ -435,3 +435,20 @@ is up to 27 questions on the home page, and the answer was always no.
 
 **Where:** `vercel.json`
 **Still open:** this setting only works online, so check it once after the release (Network tab, `cache-control`).
+
+---
+
+## 23. A guest's cart is deleted too
+
+**What was wrong.** README and DEPLOY.md say that a guest's data deletes itself after a day. The account and the orders
+had a timer in the database (a "TTL index"), but the cart had none, so carts nobody needs would stay for ever.
+
+**Options**
+1. A clean-up job that runs every night.
+2. The same timer as the account.
+
+**Choice: 2.** MongoDB does the work, and the cart gets the same end time as its owner.
+
+**Where:** `cartModel.js`, `cartController.js`
+**Test:** "everything a guest leaves behind has a timer in the database". It reads the real indexes, because a date alone
+deletes nothing.

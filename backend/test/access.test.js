@@ -8,6 +8,7 @@ const Menu = require("../models/menu");
 const FoodItem = require("../models/foodItem");
 const Order = require("../models/order");
 const User = require("../models/user");
+const Cart = require("../models/cartModel");
 
 before(start);
 after(stop);
@@ -201,6 +202,19 @@ test("a guest gets a private account that deletes itself", async () => {
     .expect(200);
   const kitchen = await client.get("/api/v1/kitchen/orders").expect(200);
   assert.deepEqual(kitchen.body.orders.map((seen) => seen._id), [order.body.order._id]);
+});
+
+test("everything a guest leaves behind has a timer in the database", async () => {
+  const { items } = await makeRestaurant("Timer");
+  const { client, user } = await loginAsGuest();
+  await addToCart(client, items[0]).expect(200);
+  const cart = await Cart.findOne({ user: user._id });
+  assert.equal(String(cart.expiresAt), String(new Date(user.expiresAt)));
+
+  for (const model of [User, Order, Cart]) {
+    const timers = (await model.collection.indexes()).filter((index) => index.expireAfterSeconds === 0);
+    assert.deepEqual(timers.map((index) => index.key), [{ expiresAt: 1 }], model.modelName);
+  }
 });
 
 test("coming in as a guest never replaces a login that is already there", async () => {
