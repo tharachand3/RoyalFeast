@@ -12,6 +12,7 @@ const fakeStripe = {
         const session = {
           id,
           url: `https://checkout.stripe.test/${id}`,
+          status: "open",
           payment_status: "unpaid",
           payment_intent: null,
           ...params,
@@ -24,6 +25,12 @@ const fakeStripe = {
         if (!session) throw Object.assign(new Error("No such session"), { statusCode: 404 });
         return session;
       },
+      // Like the real one: only a page that is still open can be closed.
+      expire: async (id) => {
+        const session = sessions.get(id);
+        if (session?.status !== "open") throw Object.assign(new Error("Not open"), { statusCode: 400 });
+        return Object.assign(session, { status: "expired" });
+      },
     },
   },
 };
@@ -33,8 +40,11 @@ const install = () => {
   stripeConfig.getStripe = () => fakeStripe;
 };
 
-const pay = (id) =>
-  Object.assign(sessions.get(id), { payment_status: "paid", payment_intent: `pi_${id}` });
+const pay = (id) => {
+  const session = sessions.get(id);
+  if (session.status !== "open") throw new Error("This payment page is closed");
+  return Object.assign(session, { status: "complete", payment_status: "paid", payment_intent: `pi_${id}` });
+};
 
 const chargedRupees = (id) => {
   const session = sessions.get(id);

@@ -33,6 +33,7 @@ const billFromCart = async (userId) => {
   const itemsPrice = toRupees(orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0));
 
   return {
+    cartId: cart._id,
     restaurant: cart.restaurant,
     orderItems,
     itemsPrice,
@@ -41,8 +42,16 @@ const billFromCart = async (userId) => {
   };
 };
 
+const putBack = async (items) => {
+  for (const { fooditem, quantity } of items) {
+    await FoodItem.updateOne({ _id: fooditem }, { $inc: { stock: quantity } });
+  }
+};
+
 // "stock is enough" is part of the update itself, so two people can never buy
 // the same last plate. If one dish fails, the others are put back.
+// Guests only practise: their orders delete themselves, so their plates would be
+// lost. That is why both functions below are skipped for guest orders.
 const reserveStock = async (items) => {
   const taken = [];
   for (const item of items) {
@@ -51,9 +60,7 @@ const reserveStock = async (items) => {
       { $inc: { stock: -item.quantity } },
     );
     if (!modifiedCount) {
-      for (const { fooditem, quantity } of taken) {
-        await FoodItem.updateOne({ _id: fooditem }, { $inc: { stock: quantity } });
-      }
+      await putBack(taken);
       throw new ErrorHandler(`"${item.name}" just sold out`, 409);
     }
     taken.push(item);
@@ -97,6 +104,48 @@ const startCardPayment = async (order, email) => {
   return session.url;
 };
 
+// A customer can leave Stripe's page open and order the same cart again in
+// another tab. The older page is closed first, so nobody pays twice.
+const closeOldPayments = async (userId) => {
+  if (!features().cardPayments) return;
+  const { sessions } = stripeConfig.getStripe().checkout;
+
+  for (const order of await Order.find({ user: userId, orderStatus: "Awaiting payment" })) {
+    const { sessionId } = order.paymentInfo;
+    // Stripe only closes a page that is still open. Otherwise ask what happened to it.
+    const session = await sessions.expire(sessionId).catch(() => sessions.retrieve(sessionId));
+    if (session.payment_status === "paid") {
+      await markPaid(session);
+      throw alreadyOrdered("Your card payment has just arrived, so this cart is already ordered.");
+    }
+    if (session.status === "expired") {
+      await Order.deleteOne({ _id: order._id, orderStatus: "Awaiting payment" });
+    }
+  }
+};
+
+const alreadyOrdered = (message) => new ErrorHandler(message, 409, { code: "ALREADY_ORDERED" });
+
+const placeCashOrder = async (order, cartId) => {
+  if (!order.isGuestOrder) await reserveStock(order.orderItems);
+  let mine = false;
+  try {
+    // A cart can be deleted only once. Whoever deletes it may place the order, so
+    // a double click or a second tab cannot turn one cart into two orders.
+    mine = (await Cart.deleteOne({ _id: cartId })).deletedCount === 1;
+    if (!mine) throw alreadyOrdered("This cart is already ordered.");
+    await order.save();
+  } catch (error) {
+    if (!order.isGuestOrder) await putBack(order.orderItems);
+    if (mine) {
+      const items = order.orderItems.map(({ fooditem, quantity }) => ({ foodItem: fooditem, quantity }));
+      // If the customer already started another cart, that one stays.
+      await Cart.create({ user: order.user, restaurant: order.restaurant, items }).catch(() => {});
+    }
+    throw error;
+  }
+};
+
 // POST /api/v1/eats/orders/checkout
 exports.checkout = catchAsync(async (req, res) => {
   const { deliveryInfo = {}, paymentMethod, note } = req.body;
@@ -109,8 +158,9 @@ exports.checkout = catchAsync(async (req, res) => {
 
   const { address, city, postalCode, phoneNo } = deliveryInfo;
   const firstStatus = paymentMethod === "card" ? "Awaiting payment" : "Placed";
+  const { cartId, ...bill } = await billFromCart(req.user._id);
   const order = new Order({
-    ...(await billFromCart(req.user._id)),
+    ...bill,
     user: req.user._id,
     deliveryInfo: { address, city, postalCode, phoneNo },
     note,
@@ -120,17 +170,15 @@ exports.checkout = catchAsync(async (req, res) => {
     isGuestOrder: req.user.isGuest,
     expiresAt: req.user.expiresAt,
   });
-  await order.validate(); // a wrong address stops here, before stock is touched
+  await order.validate(); // a wrong address stops here, before anything is touched
+  await closeOldPayments(req.user._id);
 
   if (paymentMethod === "card") {
     const url = await startCardPayment(order, req.user.isGuest ? undefined : req.user.email);
     return res.status(200).json({ success: true, url });
   }
 
-  // Guests only practise. Their orders delete themselves, so the plates would be lost.
-  if (!order.isGuestOrder) await reserveStock(order.orderItems);
-  await order.save();
-  await Cart.deleteOne({ user: req.user._id });
+  await placeCashOrder(order, cartId);
   res.status(200).json({ success: true, order });
 });
 
@@ -153,7 +201,10 @@ const markPaid = async (session) => {
   );
   if (order) {
     if (!order.isGuestOrder) await takeFromStock(order.orderItems);
-    await Cart.deleteOne({ user: order.user });
+    // Only the paid dishes leave the cart. The customer may have started a new one.
+    const paidFor = order.orderItems.map((item) => item.fooditem);
+    await Cart.updateOne({ user: order.user }, { $pull: { items: { foodItem: { $in: paidFor } } } });
+    await Cart.deleteOne({ user: order.user, items: { $size: 0 } });
   }
 };
 

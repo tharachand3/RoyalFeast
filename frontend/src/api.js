@@ -100,7 +100,8 @@ export const api = createApi({
     }),
     checkout: build.mutation({
       query: (body) => ({ url: "/eats/orders/checkout", method: "POST", body }),
-      invalidatesTags: (result) => (result?.order ? ["Cart", "Order", "Kitchen", "Menu"] : []),
+      // An error can also mean that something changed: sold out, or ordered in another tab.
+      invalidatesTags: (result) => (result?.url ? [] : ["Cart", "Order", "Kitchen", "Menu"]),
     }),
     confirmPayment: build.mutation({
       query: (session_id) => ({ url: "/eats/orders/confirm", method: "POST", body: { session_id } }),

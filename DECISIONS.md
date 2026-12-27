@@ -128,3 +128,35 @@ empties a cart, and a sold-out dish no longer stops the other dishes.
 
 **Where:** `cartController.js`, `Order.jsx`
 **Test:** "asking for a fresh cart also empties a cart from the same restaurant"
+
+---
+
+## 7. One cart, one order, one payment
+
+**What was wrong.** Nothing connected an order to the cart it came from.
+
+- Two tabs pressing **Place order** together made two orders from one cart.
+- A customer could open Stripe's page, order the same cart for cash in another tab, and then also pay on the old page.
+- After a card payment the server deleted whatever cart the customer had, even a new one from another restaurant.
+
+**Options**
+1. Switch the button off after the first click. That does not help with two tabs, and a server must never trust the
+   browser.
+2. Use a MongoDB transaction. It needs a database cluster, so it would not run on a normal local MongoDB.
+3. Use the cart itself as the ticket. MongoDB deletes one document exactly once, so only one request gets
+   `deletedCount === 1`, and only that request may place the order.
+
+**Choice: 3** for cash. If saving the order then fails, the plates and the cart are put back. For cards, the server asks
+Stripe to close the older payment page before a new checkout starts. If that page was already paid, the paid order is
+used and no second one is made. After a payment only the paid dishes leave the cart.
+
+**Idea to remember:** "check first, change later" breaks when two requests come together. Let one single database step
+decide who wins. The last plate and the two cooks in the README work the same way.
+
+**Still open:** the test uses a stand-in for Stripe. Try it once with real Stripe test keys before card payments are
+switched on.
+
+**Where:** `orderController.js` (`placeCashOrder`, `closeOldPayments`, `markPaid`)
+**Tests:** "one cart becomes one order, even if two tabs press the button together", "ordering again closes the older
+payment page, so a cart is not paid twice", "a payment that has just arrived is used, instead of making a second order",
+"paying for one cart leaves a newer cart alone", "if saving an order fails, the plates and the cart come back"

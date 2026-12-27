@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useCheckoutMutation, useGetFeaturesQuery, useGetUserQuery } from "../api";
+import toast from "react-hot-toast";
+import { messageOf, useCheckoutMutation, useGetFeaturesQuery, useGetUserQuery } from "../api";
 import LeafTray from "../components/LeafTray";
 import { DishPicture, Stepper, VegMark } from "../components/Dish";
 import { Bill, Field, FormError, Status } from "../components/Parts";
@@ -31,9 +32,13 @@ export default function Cart() {
 
   const placeOrder = async (event) => {
     event.preventDefault();
-    const { data } = await checkout({ deliveryInfo: delivery, note, paymentMethod });
+    const { data, error: problem } = await checkout({ deliveryInfo: delivery, note, paymentMethod });
     if (data?.url) window.location.assign(data.url); // Stripe's payment page
     else if (data?.order) navigate(`/orders/${data.order._id}`, { replace: true });
+    else if (problem?.data?.code === "ALREADY_ORDERED") {
+      toast(messageOf(problem));
+      navigate("/orders", { replace: true });
+    }
   };
 
   if (cart.waitingFor) return <div className="page"><Status query={cart.waitingFor} loading="Laying your leaf…" /></div>;

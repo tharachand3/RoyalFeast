@@ -4,6 +4,7 @@ const { start, stop, login, loginAsGuest, makeRestaurant, addToCart, ADDRESS } =
 const stripe = require("./fakeStripe");
 const Order = require("../models/order");
 const FoodItem = require("../models/foodItem");
+const Cart = require("../models/cartModel");
 
 before(async () => {
   await start();
@@ -60,6 +61,78 @@ test("one payment makes one order, even if the page is refreshed", async () => {
   assert.equal(new Set(answers.map((answer) => answer.body.order._id)).size, 1);
   assert.equal(await Order.countDocuments({ user: user._id }), 1);
   assert.equal((await FoodItem.findById(items[0]._id)).stock, 7, "stock is taken only once");
+});
+
+test("one cart becomes one order, even if two tabs press the button together", async () => {
+  const { items } = await makeRestaurant("Two tabs", [{ stock: 10 }]);
+  const { client, user } = await login("Tabs");
+  await addToCart(client, items[0], 3).expect(200);
+
+  const answers = await Promise.all([1, 2, 3].map(() => checkout(client, { paymentMethod: "cash" })));
+  assert.equal(answers.filter((answer) => answer.status === 200).length, 1);
+  assert.equal(await Order.countDocuments({ user: user._id }), 1);
+  assert.equal((await FoodItem.findById(items[0]._id)).stock, 7, "only one order takes plates");
+});
+
+test("ordering again closes the older payment page, so a cart is not paid twice", async () => {
+  const { items } = await makeRestaurant("Second thoughts");
+  const { client, user } = await login("Thinker");
+  await addToCart(client, items[0]).expect(200);
+  const first = await checkout(client, { paymentMethod: "card" }).expect(200);
+  const second = await checkout(client, { paymentMethod: "card" }).expect(200);
+  assert.throws(() => stripe.pay(first.body.url.split("/").pop()), /closed/);
+
+  await checkout(client, { paymentMethod: "cash" }).expect(200);
+  assert.throws(() => stripe.pay(second.body.url.split("/").pop()), /closed/);
+  const orders = await Order.find({ user: user._id });
+  assert.deepEqual(orders.map((order) => order.paymentMethod), ["cash"], "unpaid leftovers are gone");
+});
+
+test("a payment that has just arrived is used, instead of making a second order", async () => {
+  const { items } = await makeRestaurant("Just paid");
+  const { client, user } = await login("Quick");
+  await addToCart(client, items[0]).expect(200);
+  const { body } = await checkout(client, { paymentMethod: "card" }).expect(200);
+  stripe.pay(body.url.split("/").pop()); // paid, but the page has not come back yet
+
+  const refused = await checkout(client, { paymentMethod: "cash" }).expect(409);
+  assert.equal(refused.body.code, "ALREADY_ORDERED");
+  const orders = await Order.find({ user: user._id });
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0].paymentInfo.status, "paid");
+});
+
+test("paying for one cart leaves a newer cart alone", async () => {
+  const old = await makeRestaurant("Old cart");
+  const fresh = await makeRestaurant("New cart");
+  const { client } = await login("Busy");
+  await addToCart(client, old.items[0]).expect(200);
+  const { body } = await checkout(client, { paymentMethod: "card" }).expect(200);
+  await client
+    .post("/api/v1/eats/cart/add-to-cart")
+    .send({ foodItemId: fresh.items[0].id, quantity: 3, replace: true })
+    .expect(200);
+
+  const session_id = body.url.split("/").pop();
+  stripe.pay(session_id);
+  await client.post("/api/v1/eats/orders/confirm").send({ session_id }).expect(200);
+  const cart = await client.get("/api/v1/eats/cart/get-cart").expect(200);
+  assert.equal(cart.body.data.restaurant.name, "New cart");
+  assert.equal(cart.body.data.items[0].quantity, 3);
+});
+
+test("if saving an order fails, the plates and the cart come back", async (t) => {
+  const { items } = await makeRestaurant("Broken save", [{ stock: 10 }]);
+  const { client, user } = await login("Unlucky");
+  await addToCart(client, items[0], 4).expect(200);
+  t.mock.method(console, "error", () => {});
+  t.mock.method(Order.prototype, "save", async () => {
+    throw new Error("the database went away");
+  });
+
+  await checkout(client, { paymentMethod: "cash" }).expect(500);
+  assert.equal((await FoodItem.findById(items[0]._id)).stock, 10);
+  assert.equal((await Cart.findOne({ user: user._id })).items[0].quantity, 4);
 });
 
 test("nobody can confirm someone else's payment", async () => {
