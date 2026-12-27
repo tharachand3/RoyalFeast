@@ -88,7 +88,7 @@ function Reviews({ restaurant }) {
         ))}
       </ul>
 
-      {user ? (
+      {user && !user.isGuest ? (
         <form className="review-form" onSubmit={send}>
           <fieldset>
             <legend>Your rating</legend>
@@ -107,7 +107,11 @@ function Reviews({ restaurant }) {
           <button className="button quiet" disabled={isLoading}>{isLoading ? "Saving…" : "Save review"}</button>
         </form>
       ) : (
-        <p><Link to="/login" state={{ from: `/restaurants/${restaurant._id}` }}>Log in</Link> to write a review.</p>
+        <p>
+          Reviews stay on the site, so they need an account.{" "}
+          <Link to={user ? "/signup" : "/login"} state={{ from: `/restaurants/${restaurant._id}` }}>{user ? "Create an account" : "Log in"}</Link>{" "}
+          to write one.
+        </p>
       )}
     </section>
   );

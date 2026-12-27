@@ -23,7 +23,8 @@ The restaurants, prices and sample reviews are made up, and no food is delivered
   again, and write reviews.
 - **Kitchen staff** see new orders appear and move them from the stove to the door.
 - **Admins** add and remove restaurants, menu categories and dishes, and can let AI draft a dish description.
-- **Guests** can try everything above except the admin tools. Their data deletes itself after 24 hours.
+- **Guests** can order and work in the kitchen without signing up. Their data deletes itself after 24 hours, so writing a
+  review needs an account.
 
 ## Built with
 

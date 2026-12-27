@@ -1,7 +1,7 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const {
-  app, request, start, stop, login, makeRestaurant, addToCart, ADDRESS, PASSWORD,
+  app, request, start, stop, login, loginAsGuest, makeRestaurant, addToCart, ADDRESS, PASSWORD,
 } = require("./helpers");
 const Restaurant = require("../models/restaurant");
 const Menu = require("../models/menu");
@@ -34,6 +34,17 @@ test("reviews need a login, use the real name, and count once per person", async
   assert.equal(saved.reviews[0].name, "Meena");
   assert.equal(saved.reviews[0].Comment, "Much better today");
   assert.equal(saved.ratings, 4);
+});
+
+test("a guest cannot leave a review, because reviews stay for good", async () => {
+  const { restaurant } = await makeRestaurant("Guest review");
+  const { client } = await loginAsGuest();
+  const { body } = await client
+    .post(`/api/v1/eats/stores/${restaurant.id}/reviews`)
+    .send({ rating: 1, comment: "Just passing by" })
+    .expect(403);
+  assert.match(body.message, /account/);
+  assert.equal((await Restaurant.findById(restaurant.id)).reviews.length, 0);
 });
 
 test("only admins can change restaurants, menus and dishes", async () => {

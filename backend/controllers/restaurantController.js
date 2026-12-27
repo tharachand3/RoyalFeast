@@ -95,6 +95,9 @@ const refreshSummary = async (restaurant) => {
 
 // POST /api/v1/eats/stores/:storeId/reviews
 exports.addReview = catchAsync(async (req, res) => {
+  // A guest account is gone after a day, but a review stays and counts.
+  if (req.user.isGuest) throw new ErrorHandler("Please create an account to write a review", 403);
+
   const { rating, comment } = req.body;
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     throw new ErrorHandler("Please give 1 to 5 stars", 400);

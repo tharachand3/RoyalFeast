@@ -45,3 +45,23 @@ and a test covers it.
 **Tests:** "a guest's practice order leaves the stock for real customers", "one order can hold at most 20 of the same dish"
 
 *More about this entry follows after the release.*
+
+---
+
+## 3. Who can write a review
+
+**What was wrong.** The site promises guests that everything they do is deleted after a day. That was not true for
+reviews. They are stored inside the restaurant, not in the guest's account, so they stayed and kept counting.
+
+**Options**
+1. Delete a guest's review after a day too. MongoDB can delete whole documents by a timer, but not one entry inside a
+   list. We would have to clean the list and work out the stars again ourselves.
+2. Ask for an account before writing a review.
+
+**Choice: 2.** A review is something public that stays, so it should come from an account that stays. The rule is checked
+on the server. The website only hides the form, because hiding a button protects nothing.
+
+**What it costs:** a visitor who only looks around cannot try the review form.
+
+**Where:** `restaurantController.js`, `Restaurant.jsx`
+**Test:** "a guest cannot leave a review, because reviews stay for good"
