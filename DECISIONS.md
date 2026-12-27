@@ -306,3 +306,19 @@ did the same with one tap, and a guest has no password to come back with.
 **Choice: 2 for now.** Option 1 is on the list of ideas.
 
 **Where:** `Account.jsx`
+
+---
+
+## 16. A live page must say when it is not live
+
+**What was wrong.** The kitchen board and the order page ask for news every five seconds. When those requests failed,
+the page kept the old answer and still said "New orders appear here by themselves". A cook would have missed orders
+without knowing it. The "Open the demo kitchen" button also did nothing visible when the server refused it.
+
+**Options**
+1. Clear the page when a request fails. Then a short network problem would hide all tickets.
+2. Keep the last answer and add one line that it may be old.
+
+**Choice: 2.** The line goes away by itself as soon as a request works again.
+
+**Where:** `Parts.jsx` (`NotLive`), `Kitchen.jsx`, `Order.jsx`

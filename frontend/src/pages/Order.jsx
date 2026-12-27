@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import { messageOf, useAddToCartMutation, useGetOrderQuery, useGetUserQuery } from "../api";
 import LeafTray from "../components/LeafTray";
 import NeedLogin from "../components/NeedLogin";
-import { Bill, Status } from "../components/Parts";
+import { Bill, NotLive, Status } from "../components/Parts";
 import { rupees, time } from "../lib/format";
 import { useCart, useTitle } from "../lib/hooks";
 import "../styles/orders.css";
@@ -79,6 +79,7 @@ export default function Order() {
     <div className="page order">
       <h1>{Object.fromEntries(STEPS)[order.orderStatus] || "This order is not paid yet"}</h1>
       <Steps order={order} />
+      <NotLive query={query} />
 
       <div className="order-grid">
         <div>

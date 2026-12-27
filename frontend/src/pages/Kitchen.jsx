@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { messageOf, useGetKitchenOrdersQuery, useGetUserQuery, useGuestLoginMutation, useMoveOrderMutation } from "../api";
-import { Status } from "../components/Parts";
+import { FormError, NotLive, Status } from "../components/Parts";
 import { useTitle } from "../lib/hooks";
 import "../styles/kitchen.css";
 
@@ -48,21 +48,24 @@ function Board() {
 
   if (!query.data) return <Status query={query} loading="Opening the kitchen…" />;
   return (
-    <div className="board">
-      {COLUMNS.map(([status, title, action]) => {
-        const orders = query.data.filter((order) => order.status === status);
-        return (
-          <section key={status} aria-label={title}>
-            <h2>{title} <span>{orders.length}</span></h2>
-            {orders.length ? (
-              <ul>{orders.map((order) => <Ticket key={order._id} order={order} action={action} now={now} />)}</ul>
-            ) : (
-              <p className="nothing">{status === "Placed" ? "New orders appear here by themselves." : "Nothing here."}</p>
-            )}
-          </section>
-        );
-      })}
-    </div>
+    <>
+      <NotLive query={query} />
+      <div className="board">
+        {COLUMNS.map(([status, title, action]) => {
+          const orders = query.data.filter((order) => order.status === status);
+          return (
+            <section key={status} aria-label={title}>
+              <h2>{title} <span>{orders.length}</span></h2>
+              {orders.length ? (
+                <ul>{orders.map((order) => <Ticket key={order._id} order={order} action={action} now={now} />)}</ul>
+              ) : (
+                <p className="nothing">{status === "Placed" ? "New orders appear here by themselves." : "Nothing here."}</p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -89,6 +92,7 @@ export default function Kitchen() {
         ) : (
           <>
             <p>This is where cooks see new orders and move them from the stove to the door.</p>
+            <FormError error={guest.error} />
             <button type="button" className="button" disabled={guest.isLoading} onClick={() => guestLogin()}>Open the demo kitchen</button>
           </>
         )}

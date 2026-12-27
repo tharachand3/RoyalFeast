@@ -106,6 +106,7 @@ a:hover { text-decoration-thickness: 2px; }
 .photo-field input { border: 0; padding: 4px 0; }
 .switch { display: inline-flex; align-items: center; gap: 9px; font-weight: 550; cursor: pointer; }
 .switch input, .pay input { width: 20px; height: 20px; accent-color: var(--plum); flex: none; }
+.not-live { margin-bottom: 20px; padding: 10px 14px; border-left: 5px solid var(--turmeric-deep); background: #fff5da; color: var(--ink); }
 .tip { padding: 13px 16px; border-radius: 10px; background: #fff5da; }
 .or-guest { padding-top: 26px; border-top: 1px solid var(--line); }
 .or-guest > * + * { margin-top: 10px; }

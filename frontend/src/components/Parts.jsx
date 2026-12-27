@@ -28,6 +28,16 @@ export function Status({ query, loading = "Loading…" }) {
   );
 }
 
+// For pages that refresh by themselves. The last answer stays on the screen when
+// a refresh fails, so the page has to say that it may be old.
+export function NotLive({ query }) {
+  return (
+    <div role="status">
+      {query.error && <p className="not-live">Not up to date. {messageOf(query.error)}</p>}
+    </div>
+  );
+}
+
 export function Stars({ rating, reviews }) {
   if (!reviews) return <span className="stars none">No reviews yet</span>;
   return (
