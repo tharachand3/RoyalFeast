@@ -4,6 +4,7 @@ const ErrorHandler = require("../utils/errorHandler");
 const catchAsync = require("../middlewares/catchAsyncErrors");
 
 const EMPTY = { items: [], restaurant: null };
+const MAX_PER_DISH = 20; // so that one order cannot empty a whole kitchen
 
 const readCart = async (userId) => {
   const cart = await Cart.findOne({ user: userId })
@@ -17,6 +18,9 @@ const readCart = async (userId) => {
 const checkQuantity = (quantity, foodItem) => {
   if (!Number.isInteger(quantity) || quantity < 1) {
     throw new ErrorHandler("The quantity must be a whole number, 1 or more", 400);
+  }
+  if (quantity > MAX_PER_DISH) {
+    throw new ErrorHandler(`One order can have at most ${MAX_PER_DISH} of the same dish`, 400);
   }
   if (quantity > foodItem.stock) {
     const message = foodItem.stock ? `Only ${foodItem.stock} left` : "Sold out";

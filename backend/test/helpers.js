@@ -46,6 +46,13 @@ const login = async (name, extra = {}) => {
   return { client, user, email };
 };
 
+// A visitor who came in without signing up.
+const loginAsGuest = async () => {
+  const client = request.agent(app);
+  const { body } = await client.post("/api/v1/users/guest").send({}).expect(201);
+  return { client, user: body.data.user };
+};
+
 const makeRestaurant = async (name = "The Full Leaf", dishes = [{}]) => {
   const restaurant = await Restaurant.create({
     name,
@@ -87,6 +94,7 @@ module.exports = {
   start,
   stop,
   login,
+  loginAsGuest,
   makeRestaurant,
   addToCart,
   ADDRESS,

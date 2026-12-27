@@ -1,6 +1,6 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { start, stop, login, makeRestaurant, addToCart, ADDRESS } = require("./helpers");
+const { start, stop, login, loginAsGuest, makeRestaurant, addToCart, ADDRESS } = require("./helpers");
 const stripe = require("./fakeStripe");
 const Order = require("../models/order");
 const FoodItem = require("../models/foodItem");
@@ -116,6 +116,21 @@ test("two people cannot both buy the last plate", async () => {
   );
   assert.deepEqual(answers.map((answer) => answer.status).sort(), [200, 409]);
   assert.equal((await FoodItem.findById(items[0]._id)).stock, 0);
+});
+
+test("a guest's practice order leaves the stock for real customers", async () => {
+  const { items } = await makeRestaurant("Practice", [{ stock: 5 }]);
+  for (const paymentMethod of ["cash", "card"]) {
+    const { client } = await loginAsGuest();
+    await addToCart(client, items[0], 5).expect(200);
+    const { body } = await checkout(client, { paymentMethod }).expect(200);
+    if (paymentMethod === "card") {
+      const session_id = body.url.split("/").pop();
+      stripe.pay(session_id);
+      await client.post("/api/v1/eats/orders/confirm").send({ session_id }).expect(200);
+    }
+  }
+  assert.equal((await FoodItem.findById(items[0]._id)).stock, 5);
 });
 
 test("checkout refuses an empty cart and an incomplete address", async () => {

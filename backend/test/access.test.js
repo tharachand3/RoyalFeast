@@ -104,6 +104,15 @@ test("the cart refuses silly quantities", async () => {
   }
 });
 
+test("one order can hold at most 20 of the same dish", async () => {
+  const { items } = await makeRestaurant("Party", [{ stock: 500 }]);
+  const { client } = await login("Hungry");
+  await addToCart(client, items[0], 500).expect(400);
+  await addToCart(client, items[0], 15).expect(200);
+  const { body } = await addToCart(client, items[0], 6).expect(400);
+  assert.match(body.message, /at most 20/);
+});
+
 test("search finds a restaurant by its name or by a dish, and odd characters are safe", async () => {
   await makeRestaurant("Paper Roast", [{ name: "Ghee Podi Idli" }]);
   const find = async (keyword) => {

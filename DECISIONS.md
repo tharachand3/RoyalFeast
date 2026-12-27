@@ -22,3 +22,26 @@ problems were fixed one at a time on the branch `ready-to-ship`, with all tests 
 can fail, each rule was broken on purpose in a copy of the project, and the right test went red every time.
 
 **Where:** `backend/test/safety.test.js`
+
+---
+
+## 2. Practice orders and the stock
+
+**What was wrong.** Guest orders are practice: they delete themselves after a day. But they still used up plates, and
+nothing gave those plates back.
+
+**Options**
+1. Give the plates back when a guest order is deleted. MongoDB deletes these orders by itself, so our code never hears
+   about it. It would need a job that runs again and again.
+2. Let guests order without touching the stock.
+
+**Choice: 2.** Nobody cooks for a practice order, so it should not take a real plate. It is one `if` in two places.
+There are also two limits now: at most 20 of the same dish in one order, and 60 checkouts per hour from one address.
+
+**What it costs:** two guests can no longer show the "last plate" race to each other. Two signed-up customers still can,
+and a test covers it.
+
+**Where:** `orderController.js`, `cartController.js`, `routes/order.js`
+**Tests:** "a guest's practice order leaves the stock for real customers", "one order can hold at most 20 of the same dish"
+
+*More about this entry follows after the release.*

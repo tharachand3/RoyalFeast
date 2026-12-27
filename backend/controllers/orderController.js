@@ -127,7 +127,8 @@ exports.checkout = catchAsync(async (req, res) => {
     return res.status(200).json({ success: true, url });
   }
 
-  await reserveStock(order.orderItems);
+  // Guests only practise. Their orders delete themselves, so the plates would be lost.
+  if (!order.isGuestOrder) await reserveStock(order.orderItems);
   await order.save();
   await Cart.deleteOne({ user: req.user._id });
   res.status(200).json({ success: true, order });
@@ -151,7 +152,7 @@ const markPaid = async (session) => {
     { new: true },
   );
   if (order) {
-    await takeFromStock(order.orderItems);
+    if (!order.isGuestOrder) await takeFromStock(order.orderItems);
     await Cart.deleteOne({ user: order.user });
   }
 };
