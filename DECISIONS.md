@@ -443,7 +443,7 @@ is up to 27 questions on the home page, and the answer was always no.
 **Choice: 2.** A redrawn dish shows up after a day at the latest, and visitors who come back see the pictures at once.
 
 **Where:** `vercel.json`
-**Still open:** this setting only works online, so check it once after the release (Network tab, `cache-control`).
+**Checked after the release:** the live site sends `cache-control: public, max-age=86400` with each dish picture.
 
 ---
 
@@ -575,6 +575,22 @@ This showed up by accident: the browser checks of this round opened more than 20
 any more (see entry 2). Login and sign-up keep their lower limits, because those protect passwords.
 
 **Where:** `routes/auth.js`
+
+---
+
+## The release, 27 December 2026
+
+**How.** `ready-to-ship` went into `main` without a merge commit, because nothing else had changed there. The branch
+`hosting` moved to the same commit (`ffd83cb`), and Vercel built the live site from it at 3:53 pm.
+
+**Checked on the live site, right after:** the home page, a menu, the search, adding a dish as a guest, a practice order
+with cash, moving that order along in the kitchen, the picture for shared links, and the error list of the server (empty).
+
+**If something breaks:** in Vercel, open **Deployments**, choose the one from commit `0f76443` and press **Instant
+Rollback**. That puts the old version back without building it again. The data stays as it is.
+
+**Idea to remember:** a release needs three things ready before it starts: what will be checked, how to go back, and the
+exact commit that is live.
 
 ---
 
