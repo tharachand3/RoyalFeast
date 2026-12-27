@@ -295,6 +295,15 @@ test("errors never show the server's internals", async () => {
   assert.equal(body.success, false);
 });
 
+test("a broken request is the visitor's mistake, not a server error", async () => {
+  await request(app)
+    .post("/api/v1/users/login")
+    .set("content-type", "application/json")
+    .send('{"email": ')
+    .expect(400);
+  await request(app).get("/api/v1/eats/stores/%E0%A4%A").expect(400);
+});
+
 test("the site can ask what is switched on, and whether it is healthy", async () => {
   const { body } = await request(app).get("/api/v1/features").expect(200);
   assert.deepEqual(Object.keys(body.features).sort(), [

@@ -2,6 +2,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { start, stop, login, loginAsGuest, makeRestaurant, addToCart, ADDRESS } = require("./helpers");
 const stripe = require("./fakeStripe");
+const stripeConfig = require("../config/stripe");
 const Order = require("../models/order");
 const FoodItem = require("../models/foodItem");
 const Cart = require("../models/cartModel");
@@ -216,6 +217,21 @@ test("checkout refuses an empty cart and an incomplete address", async () => {
     deliveryInfo: { ...ADDRESS, postalCode: "61" },
   }).expect(400);
   assert.match(body.message, /PIN code/);
+});
+
+test("a problem between us and Stripe is logged, and the visitor sees no technical details", async (t) => {
+  const { items } = await makeRestaurant("Wrong key");
+  const { client } = await login("Visitor");
+  await addToCart(client, items[0]).expect(200);
+  // Stripe's own errors carry a statusCode too, just like ours.
+  t.mock.method(stripeConfig.getStripe().checkout.sessions, "create", async () => {
+    throw Object.assign(new Error("Invalid API Key provided: sk_test_*****1234"), { statusCode: 401 });
+  });
+  const log = t.mock.method(console, "error", () => {});
+
+  const { body } = await checkout(client, { paymentMethod: "card" }).expect(500);
+  assert.doesNotMatch(body.message, /key/i);
+  assert.equal(log.mock.callCount(), 1);
 });
 
 test("order pages need a login", async () => {

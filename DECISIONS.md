@@ -180,3 +180,24 @@ itself would hide a real problem behind a long wait.
 **Where:** `PaymentReturn.jsx`
 **Checked in a browser:** paid with the connection cut, then **Check again** opened the order. Not paid led back to the
 cart.
+
+---
+
+## 9. Which error messages a visitor may see
+
+**What was wrong.** Our errors carry a status number, and the error handler used that to decide "this message is written
+for visitors". Stripe's errors carry a status number too. With a wrong Stripe key the customer would read a message
+about our API key, and nothing would be in the log, so nobody would notice that card payments are broken.
+
+**Options**
+1. Put a `try/catch` around every call to Stripe. Easy to forget at the next call.
+2. In the one place that answers errors, trust only errors that we wrote ourselves.
+
+**Choice: 2.** Everything unknown is logged in full, and the visitor gets one short sentence.
+
+**Idea to remember:** make a list of what is allowed, not of what is forbidden. New kinds of errors are then safe
+without extra work.
+
+**Where:** `middlewares/errors.js`
+**Tests:** "a problem between us and Stripe is logged, and the visitor sees no technical details", "a broken request is
+the visitor's mistake, not a server error"
