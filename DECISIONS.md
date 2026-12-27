@@ -523,3 +523,15 @@ works without https.
 
 **Where:** `config/env.js` (`isProduction`)
 **Test:** "online, the login cookie travels only over https"
+
+---
+
+## 28. The picture for shared links
+
+**What was wrong.** `share.png` was made for link previews in WhatsApp or LinkedIn, but the page never mentioned it. So a
+shared link showed only text.
+
+**Choice.** Name the picture in `index.html`. It needs the full address, because the other app loads it from outside. If
+the site ever moves to another address, change these two lines too.
+
+**Where:** `frontend/index.html`
