@@ -208,7 +208,7 @@ the visitor's mistake, not a server error"
 
 **What was wrong.** Without `JWT_SECRET` the menus loaded and the health page said that all is well, but nobody could
 log in or add a dish. Signing up even saved the account and then failed, so a second try said "already in use". This
-really happened on 23 December while the site was being put online: ten errors in the log within ten minutes.
+really happened on 23 December while the site was being put online: ten errors in the log in about ten minutes.
 
 **Options**
 1. Use a built-in secret when none is set. Then everybody who reads this public code could make a valid login.
@@ -218,3 +218,21 @@ really happened on 23 December while the site was being put online: ten errors i
 
 **Where:** `config/env.js` (`checkSecret`), `app.js`, `server.js`
 **Test:** "a missing login secret is reported at once, and no half-made account stays behind"
+
+---
+
+## 11. A login that ends while the tab is open
+
+**What was wrong.** The website asked once who is logged in and then believed it for as long as the tab stayed open.
+When a guest account was deleted after its day, or the password was changed on another device, every button answered
+"Please log in", but the page still showed the old name and hid the guest button. Only a reload helped.
+
+**Options**
+1. Ask the server again every few minutes. Many extra requests, and still late.
+2. Listen to the answers we already get. Any answer with status 401 means that the login is over.
+
+**Choice: 2.** All requests go through one function, so three lines cover the whole website.
+
+**Where:** `api.js` (`askAndNoticeLogout`)
+**Checked in a browser:** with the login cookie removed, the next click shows **Log in**, and the click after that starts
+a new guest.

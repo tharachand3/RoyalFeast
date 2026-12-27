@@ -14,9 +14,20 @@ const showNewCart = async (_, { dispatch, queryFulfilled }) => {
 
 const NEW_PERSON = ["User", "Cart", "Order", "Kitchen"];
 
+const ask = fetchBaseQuery({ baseUrl: "/api/v1", timeout: 25_000 });
+
+// A login can end while the tab stays open: a guest account is deleted after a
+// day, or the password was changed elsewhere. 401 means "please log in", so the
+// website asks again who is here and shows the right buttons.
+const askAndNoticeLogout = async (args, store, options) => {
+  const answer = await ask(args, store, options);
+  if (answer.error?.status === 401) store.dispatch(api.util.invalidateTags(["User"]));
+  return answer;
+};
+
 export const api = createApi({
   reducerPath: "api",
-  baseQuery: fetchBaseQuery({ baseUrl: "/api/v1", timeout: 25_000 }),
+  baseQuery: askAndNoticeLogout,
   tagTypes: [...NEW_PERSON, "Restaurant", "Menu"],
   endpoints: (build) => ({
     getFeatures: build.query({ query: () => "/features", transformResponse: ({ features }) => features }),
