@@ -34,7 +34,8 @@ in Atlas under **Network Access**, because Vercel has no fixed address. The data
 ## 3. Optional features
 
 The website hides whatever is not set up, so nothing looks broken without these. Add the names from
-`backend/config/config.example.env` in **Settings**, **Environment Variables**, then redeploy.
+`backend/config/config.example.env` in **Settings**, **Environment Variables**, then redeploy. Leave out `FRONTEND_URL`:
+online the site finds its own address, and `localhost` from the example file would send card customers to the wrong place.
 
 | Feature | Needs |
 |---|---|
@@ -54,7 +55,8 @@ For the webhook, add an endpoint in Stripe with the address `https://YOUR-SITE/a
 - The site runs on Node.js 24, the version that the tests use. `package.json` says so.
 - Atlas pauses a free cluster that nobody uses for 30 days. Vercel opens `/api/v1/health` once a day, which reads from
   the database, so that never happens.
-- Guest accounts and their orders delete themselves after 24 hours, so the free storage does not fill up.
+- A preview of another branch uses its own database, `royalfeast_preview`, and never the live one.
+- Guest accounts, their carts and their orders delete themselves after 24 hours, so the free storage does not fill up.
 
 If something does look wrong, open `/api/v1/health` first. It says whether the login secret is set and whether the
 database can be reached.
@@ -71,3 +73,5 @@ database:
 ```
 npm run make-admin --prefix backend -- you@example.com
 ```
+
+Afterwards set `DB_URI` back to the database on your computer. Otherwise `npm run api` works on the live data.

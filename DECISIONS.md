@@ -535,3 +535,17 @@ shared link showed only text.
 the site ever moves to another address, change these two lines too.
 
 **Where:** `frontend/index.html`
+
+---
+
+## 29. Instructions that match the code
+
+**What was wrong**
+- `frontend/.env.example` described a setting that no code reads.
+- Copying the whole example file to the hosting would have set `FRONTEND_URL` to localhost.
+- After making an admin, `config.env` still pointed to the live database.
+
+**Choice.** Remove the unused file and write the two warnings where the reader needs them. Instructions are part of the
+project: a wrong step costs a new person more time than a missing one.
+
+**Where:** `DEPLOY.md`, `README.md`, `.gitignore`

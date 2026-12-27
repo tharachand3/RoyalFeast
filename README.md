@@ -41,6 +41,8 @@ browser ── website (React) ── /api/v1 ── Express ── MongoDB
 
 ## Problems worth reading about
 
+[DECISIONS.md](DECISIONS.md) tells for each fix what was wrong, what the options were and why one was chosen.
+
 - **The last plate.** Two people can order the last dish at the same moment. Checking the stock first and reducing it
   later would sell it twice. For a cash order the API reduces it in one step that only succeeds while enough is left, and
   puts back what it took if another dish in the order is sold out. A card order is always accepted, because the money is
@@ -52,6 +54,9 @@ browser ── website (React) ── /api/v1 ── Express ── MongoDB
 - **Two cooks, one ticket.** A cook's button sends the step the ticket was on. If someone else already moved it, the
   API answers "already moved" and the ticket does not jump two steps.
   [`kitchenController.js`](backend/controllers/kitchenController.js)
+- **One cart, two tabs.** Pressing "Place order" in two tabs must not make two orders. MongoDB deletes the cart exactly
+  once, and only the request that deleted it may place the order.
+  [`orderController.js`](backend/controllers/orderController.js)
 - **Prices come from the server.** The browser sends only which dishes and how many. The bill is worked out from the
   database.
 - **A new password logs out other devices.** Login cookies are httpOnly, and tokens made before the last password
@@ -65,6 +70,8 @@ You need Node.js 24 and MongoDB.
 npm run setup
 cp backend/config/config.example.env backend/config/config.env
 ```
+
+(In the Windows Command Prompt, use `copy` and `\` instead of `cp` and `/`.)
 
 Put any long random text after `JWT_SECRET=` in `config.env`. Then use two terminals:
 
@@ -82,7 +89,7 @@ npm test
 ```
 
 The tests run the real API against a throw-away MongoDB database. They cover orders, stock, payments, the webhook,
-and who may do what. GitHub runs them on every push.
+and who may do what. GitHub runs them on every push. The website itself has no automatic tests yet.
 
 ## Where things are
 
