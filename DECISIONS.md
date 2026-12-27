@@ -579,8 +579,8 @@ Known, and left out of this round on purpose:
 - **Two card tabs in the same second.** An older payment page is closed when a new one is opened. If two tabs press
   **Pay** at exactly the same moment, both pages can stay open.
 - **A guest's cart in the new account.** Moving it after signing up would be nice. It is a new feature (entry 15).
-- **Tests for the website.** The API has tests. The pages were checked in a real browser by hand and by script, but these
-  checks are not part of the project.
+- **Tests for the website.** The API has tests. The pages were checked by a script in a real browser, at phone and laptop
+  size, but that script is not part of the project.
 - **The first visit after a quiet hour** is slower, because the server has to wake up. Keeping the restaurant list for a
   minute at the hosting would hide that, but new dishes would then show up a little later.
 - **More than 60 open orders** in one kitchen: the board shows the oldest 60 and does not say that there are more.
