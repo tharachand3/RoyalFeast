@@ -289,3 +289,20 @@ is loading, `currentData` holds only the answer to the current question.
 
 **Where:** `restaurantController.js`, `Home.jsx`
 **Test:** "a search shows the dish that was searched for, even if it is far down the menu"
+
+---
+
+## 15. Tell guests honestly what they lose
+
+**What was wrong.** The account page told guests that their orders will be deleted, and offered an account "if you want
+to keep one". After signing up, the cart and the orders were gone, because the new account is a different one. "Log out"
+did the same with one tap, and a guest has no password to come back with.
+
+**Options**
+1. Move the cart and the orders into the new account. This is the nicest answer, but it is a new feature with its own
+   questions. For example, a moved practice order would suddenly count as a real one.
+2. Say clearly what happens, and ask once before a guest logs out.
+
+**Choice: 2 for now.** Option 1 is on the list of ideas.
+
+**Where:** `Account.jsx`

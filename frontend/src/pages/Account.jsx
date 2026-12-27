@@ -69,13 +69,21 @@ export default function Account() {
 
   if (user === undefined) return <div className="page"><Status query={who} /></div>;
   if (!user) return <NeedLogin reason="to see your account" />;
+  const leave = () => {
+    // A guest has no password, so there is no way back into this account.
+    if (user.isGuest && !window.confirm("Log out? You cannot open this guest cart and its orders again.")) return;
+    logout();
+  };
   return (
     <div className="page narrow account">
       <h1>Hello, {user.name}</h1>
       {user.isGuest ? (
         <div className="tip">
-          <p>You are here as a guest. This account and its orders are deleted on {day(user.expiresAt)}.</p>
-          <p><Link to="/signup">Create an account</Link> if you want to keep one.</p>
+          <p>You are here as a guest. This account, its cart and its orders are deleted on {day(user.expiresAt)}.</p>
+          <p>
+            To keep your orders, <Link to="/signup">create an account</Link> or <Link to="/login">log in</Link> before you
+            order. What you did as a guest does not move to the new account.
+          </p>
         </div>
       ) : (
         <>
@@ -84,7 +92,7 @@ export default function Account() {
           <PasswordForm />
         </>
       )}
-      <button type="button" className="button quiet" onClick={() => logout()}>Log out</button>
+      <button type="button" className="button quiet" onClick={leave}>Log out</button>
     </div>
   );
 }
