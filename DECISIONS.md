@@ -361,3 +361,19 @@ sets its title at every step, so the steps are read out too. The whole order pag
 everything on it would be read again and again.
 
 **Where:** `Layout.jsx` (`Main`), `hooks.js` (`useTitle`), `Home.jsx`
+
+---
+
+## 19. An error message that came too early
+
+**What was wrong.** On the sign-up page the red text "The two passwords are not the same" appeared after the first letter
+of the second password, while the person was still typing it correctly. When the passwords really were different,
+pressing the button did nothing at all.
+
+**Options**
+1. Wait until the person leaves the field, then compare.
+2. Remove the check from the browser. The server already makes the same check, and its answer appears after pressing.
+
+**Choice: 2.** Less code, and the page behaves like the two other password forms. Nothing that was typed is lost.
+
+**Where:** `Signup.jsx`
