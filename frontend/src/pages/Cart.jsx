@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { messageOf, useCheckoutMutation, useGetFeaturesQuery, useGetUserQuery } from "../api";
@@ -24,6 +24,14 @@ export default function Cart() {
   const [note, setNote] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
 
+  // After the last press on "−" the whole line disappears, with the focused button in it.
+  const title = useRef(null);
+  const lines = useRef(0);
+  useEffect(() => {
+    if (cart.items.length < lines.current && document.activeElement === document.body) title.current?.focus();
+    lines.current = cart.items.length;
+  }, [cart.items.length]);
+
   const field = (name) => ({
     value: delivery[name],
     onChange: (event) => setDelivery({ ...delivery, [name]: event.target.value }),
@@ -46,7 +54,7 @@ export default function Cart() {
     return (
       <div className="page empty-cart">
         <LeafTray dishes={[]} label="Your cart" />
-        <h1>Your leaf is empty</h1>
+        <h1 ref={title} tabIndex="-1">Your leaf is empty</h1>
         <p>Pick a kitchen and add a dish. It will land here.</p>
         <Link className="button" to="/">Choose a kitchen</Link>
       </div>
@@ -57,7 +65,7 @@ export default function Cart() {
   return (
     <div className="page checkout">
       <section aria-labelledby="cart-title">
-        <h1 id="cart-title">Your leaf from {cart.restaurant?.name}</h1>
+        <h1 id="cart-title" ref={title} tabIndex="-1">Your leaf from {cart.restaurant?.name}</h1>
         <LeafTray
           label="Dishes in your cart"
           dishes={cart.items.map(({ foodItem, quantity }) => ({ id: foodItem._id, name: foodItem.name, image: foodItem.images[0]?.url, quantity }))}

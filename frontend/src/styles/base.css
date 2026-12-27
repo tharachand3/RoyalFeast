@@ -61,7 +61,7 @@ a:hover { text-decoration-thickness: 2px; }
 .button.quiet:hover { background: var(--mist); }
 .button.small { padding: 7px 18px; }
 .button.wide { width: 100%; }
-.button:disabled { opacity: 0.55; cursor: default; }
+.button:disabled, .button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 .link { padding: 0; border: 0; background: none; color: var(--plum); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
 .link.danger { color: var(--chilli); font-weight: 500; }
 .link:disabled { opacity: 0.55; cursor: default; }
@@ -126,8 +126,8 @@ a:hover { text-decoration-thickness: 2px; }
 
 .stepper { display: inline-flex; align-items: center; border: 2px solid var(--plum); border-radius: 10px; overflow: hidden; }
 .stepper button { width: 38px; height: 38px; border: 0; background: var(--white); color: var(--plum); font: inherit; font-size: 1.35rem; font-weight: 600; line-height: 1; cursor: pointer; }
-.stepper button:hover:not(:disabled) { background: var(--mist); }
-.stepper button:disabled { color: #b9a4af; cursor: default; }
+.stepper button:hover:not([aria-disabled="true"]) { background: var(--mist); }
+.stepper button[aria-disabled="true"] { color: #b9a4af; cursor: default; }
 .stepper button:focus-visible { outline-offset: -4px; }
 .stepper output { min-width: 28px; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
 

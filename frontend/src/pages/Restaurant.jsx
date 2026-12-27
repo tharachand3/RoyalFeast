@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { messageOf, useAddReviewMutation, useGetMenuQuery, useGetRestaurantQuery, useGetUserQuery } from "../api";
@@ -11,6 +11,19 @@ import { useCart, useServe, useTitle } from "../lib/hooks";
 import "../styles/restaurant.css";
 
 function DishRow({ dish, quantity, onAdd, busy, isAdmin }) {
+  const buy = useRef(null);
+  const pressed = useRef(false);
+  const inCart = quantity > 0;
+
+  // "Add" turns into "− 1 +" and back. The pressed button is gone then, so the
+  // focus moves to the button that took its place.
+  useEffect(() => {
+    if (pressed.current && document.activeElement === document.body) {
+      buy.current.querySelector(inCart ? ".stepper button:last-of-type" : ".button")?.focus();
+    }
+    pressed.current = false;
+  }, [inCart]);
+
   return (
     <li className="dish-row">
       <DishPicture dish={dish} size={96} />
@@ -18,12 +31,12 @@ function DishRow({ dish, quantity, onAdd, busy, isAdmin }) {
         <h3><VegMark isVeg={dish.isVeg} /> {dish.name}</h3>
         <p>{dish.description}</p>
       </div>
-      <div className="dish-buy">
+      <div className="dish-buy" ref={buy} onClick={() => { pressed.current = true; }}>
         <b>{rupees(dish.price)}</b>
-        {quantity > 0 ? (
+        {inCart ? (
           <Stepper dish={dish} quantity={quantity} />
         ) : (
-          <button type="button" className="button small" disabled={busy || dish.stock === 0} onClick={() => onAdd(dish)}>
+          <button type="button" className="button small" disabled={dish.stock === 0} aria-disabled={busy} onClick={() => busy || onAdd(dish)}>
             {dish.stock === 0 ? "Sold out" : <>Add<span className="hidden"> {dish.name}</span></>}
           </button>
         )}

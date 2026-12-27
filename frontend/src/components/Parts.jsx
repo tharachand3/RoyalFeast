@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { messageOf } from "../api";
 import { rupees } from "../lib/format";
 
@@ -62,7 +62,9 @@ export function Bill({ itemsPrice, deliveryCharge, total }) {
 export function Dialog({ title, onClose, children }) {
   const dialog = useRef(null);
   const id = useId();
-  useEffect(() => {
+  // A layout effect cleans up while the dialog is still on the page. Only then can
+  // the browser give the focus back to the button that opened it.
+  useLayoutEffect(() => {
     const element = dialog.current;
     element.showModal();
     return () => element.close();

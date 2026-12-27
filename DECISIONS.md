@@ -322,3 +322,23 @@ without knowing it. The "Open the demo kitchen" button also did nothing visible 
 **Choice: 2.** The line goes away by itself as soon as a request works again.
 
 **Where:** `Parts.jsx` (`NotLive`), `Kitchen.jsx`, `Order.jsx`
+
+---
+
+## 17. Ordering with the keyboard only
+
+**What was wrong.** Pressing **Add** replaces that button with "− 1 +". Pressing "+" switched the button off for a moment.
+In both cases the browser takes the focus away, because the focused button is gone or disabled. Somebody who uses the
+keyboard or a screen reader had to find their place again after every press.
+
+**Options**
+1. Reload the whole list and leave it to the browser.
+2. Keep the buttons usable while a request runs, and move the focus on purpose when a button is replaced.
+
+**Choice: 2.** `aria-disabled` tells a screen reader "not now" but keeps the focus, unlike `disabled`. The code itself
+then ignores the press. When a button really disappears, the focus goes to the one that took its place, or to the
+heading of the cart.
+
+**Idea to remember:** try a page once without the mouse: Tab, Shift+Tab, Enter. Problems like this show up in a minute.
+
+**Where:** `Dish.jsx`, `Restaurant.jsx`, `Cart.jsx`, `Parts.jsx` (`Dialog`)

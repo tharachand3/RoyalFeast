@@ -33,8 +33,10 @@ export function Stepper({ dish, quantity }) {
   const [setQuantity, setting] = useSetQuantityMutation();
   const [remove, removing] = useRemoveFromCartMutation();
   const busy = setting.isLoading || removing.isLoading;
+  const atLimit = quantity >= dish.stock;
 
   const change = async (next) => {
+    if (busy || (next > quantity && atLimit)) return;
     try {
       if (next === 0) await remove(dish._id).unwrap();
       else await setQuantity({ foodItemId: dish._id, quantity: next }).unwrap();
@@ -43,11 +45,13 @@ export function Stepper({ dish, quantity }) {
     }
   };
 
+  // "aria-disabled" and not "disabled": the browser takes the focus away from a
+  // disabled button, so a keyboard user would lose their place at every press.
   return (
     <div className="stepper" role="group" aria-label={`Quantity of ${dish.name}`}>
-      <button type="button" onClick={() => change(quantity - 1)} disabled={busy} aria-label={quantity === 1 ? `Remove ${dish.name}` : "One less"}>−</button>
+      <button type="button" onClick={() => change(quantity - 1)} aria-disabled={busy} aria-label={quantity === 1 ? `Remove ${dish.name}` : "One less"}>−</button>
       <output aria-live="polite">{quantity}</output>
-      <button type="button" onClick={() => change(quantity + 1)} disabled={busy || quantity >= dish.stock} aria-label="One more">+</button>
+      <button type="button" onClick={() => change(quantity + 1)} aria-disabled={busy || atLimit} aria-label="One more">+</button>
     </div>
   );
 }
