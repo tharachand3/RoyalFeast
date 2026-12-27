@@ -1,4 +1,5 @@
 const path = require("path");
+const ErrorHandler = require("../utils/errorHandler");
 
 // Tests set their own values, so they must never read the real keys.
 if (process.env.NODE_ENV !== "test") {
@@ -9,6 +10,12 @@ const has = (...names) => names.every((name) => Boolean(process.env[name]));
 
 const isProduction = () =>
   (process.env.NODE_ENV || "").toLowerCase() === "production";
+
+// Without the secret nobody can log in, but the menus would still look fine.
+// It is better to say so at once than at the first login.
+const checkSecret = () => {
+  if (!process.env.JWT_SECRET) throw new ErrorHandler("The login secret (JWT_SECRET) is not set on this server.", 503);
+};
 
 const frontendUrl = () => {
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -27,4 +34,4 @@ const features = () => ({
   aiSummaries: has("GROQ_API_KEY"),
 });
 
-module.exports = { isProduction, frontendUrl, features };
+module.exports = { isProduction, checkSecret, frontendUrl, features };

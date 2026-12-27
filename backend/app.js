@@ -1,4 +1,4 @@
-const { features, frontendUrl } = require("./config/env");
+const { checkSecret, features, frontendUrl } = require("./config/env");
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
@@ -20,9 +20,10 @@ app.get("/api/v1/features", (req, res) => {
   res.status(200).json({ success: true, features: features() });
 });
 
-// Every route below needs the database.
+// Every route below needs the login secret and the database.
 app.use(
   catchAsync(async (req, res, next) => {
+    checkSecret();
     await connectDatabase();
     next();
   }),

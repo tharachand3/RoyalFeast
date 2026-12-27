@@ -304,6 +304,29 @@ test("a broken request is the visitor's mistake, not a server error", async () =
   await request(app).get("/api/v1/eats/stores/%E0%A4%A").expect(400);
 });
 
+test("a missing login secret is reported at once, and no half-made account stays behind", async () => {
+  const secret = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = "";
+  try {
+    const { body } = await request(app).get("/api/v1/health").expect(503);
+    assert.match(body.message, /JWT_SECRET/);
+    await request(app)
+      .post("/api/v1/users/signup")
+      .send({
+        name: "Early",
+        email: "early@example.com",
+        phoneNumber: "9000000000",
+        password: PASSWORD,
+        passwordConfirm: PASSWORD,
+      })
+      .expect(503);
+    assert.equal(await User.countDocuments({ email: "early@example.com" }), 0);
+  } finally {
+    process.env.JWT_SECRET = secret;
+  }
+  await request(app).get("/api/v1/health").expect(200);
+});
+
 test("the site can ask what is switched on, and whether it is healthy", async () => {
   const { body } = await request(app).get("/api/v1/features").expect(200);
   assert.deepEqual(Object.keys(body.features).sort(), [

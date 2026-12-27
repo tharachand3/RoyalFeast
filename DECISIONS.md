@@ -201,3 +201,20 @@ without extra work.
 **Where:** `middlewares/errors.js`
 **Tests:** "a problem between us and Stripe is logged, and the visitor sees no technical details", "a broken request is
 the visitor's mistake, not a server error"
+
+---
+
+## 10. Say at once when the login secret is missing
+
+**What was wrong.** Without `JWT_SECRET` the menus loaded and the health page said that all is well, but nobody could
+log in or add a dish. Signing up even saved the account and then failed, so a second try said "already in use". This
+really happened on 23 December while the site was being put online: ten errors in the log within ten minutes.
+
+**Options**
+1. Use a built-in secret when none is set. Then everybody who reads this public code could make a valid login.
+2. Refuse to work, and name the missing setting.
+
+**Choice: 2.** This is called "fail fast": a clear error at the start is easier to fix than a strange one later.
+
+**Where:** `config/env.js` (`checkSecret`), `app.js`, `server.js`
+**Test:** "a missing login secret is reported at once, and no half-made account stays behind"
