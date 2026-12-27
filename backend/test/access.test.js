@@ -106,6 +106,18 @@ test("adding from a second restaurant asks first instead of emptying the cart", 
   assert.equal(replaced.body.cart.items.length, 1);
 });
 
+test("asking for a fresh cart also empties a cart from the same restaurant", async () => {
+  const { items } = await makeRestaurant("Again", [{}, {}]);
+  const { client } = await login("Regular");
+  await addToCart(client, items[0], 2).expect(200);
+  await addToCart(client, items[1], 1).expect(200);
+  const { body } = await client
+    .post("/api/v1/eats/cart/add-to-cart")
+    .send({ foodItemId: items[0].id, quantity: 2, replace: true })
+    .expect(200);
+  assert.deepEqual(body.cart.items.map((line) => line.quantity), [2]);
+});
+
 test("the cart refuses silly quantities", async () => {
   const { items } = await makeRestaurant("Quantities", [{ stock: 3 }]);
   const { client } = await login("Quinn");

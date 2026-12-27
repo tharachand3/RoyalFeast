@@ -110,3 +110,21 @@ customer's order without asking.
 
 **Where:** `cartController.js` (`checkQuantity`)
 **Test:** "the cart can always be made smaller, even when the stock fell below it"
+
+---
+
+## 6. "Order this again" made the cart grow
+
+**What was wrong.** The button asks the server to start a fresh cart. The server did that only when the restaurant was
+different. For the same restaurant, pressing the button twice gave double portions. With a cart from another restaurant,
+that cart was emptied without a question. If one dish was sold out, the rest was left half done.
+
+**Options**
+1. Empty the cart in the browser first, dish by dish, then add the old order.
+2. Make "start fresh" mean the same thing for every restaurant, on the server.
+
+**Choice: 2.** It is one word in one condition (`|| replace`), and it happens in one step. The page also asks before it
+empties a cart, and a sold-out dish no longer stops the other dishes.
+
+**Where:** `cartController.js`, `Order.jsx`
+**Test:** "asking for a fresh cart also empties a cart from the same restaurant"

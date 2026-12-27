@@ -6,7 +6,7 @@ import LeafTray from "../components/LeafTray";
 import NeedLogin from "../components/NeedLogin";
 import { Bill, Status } from "../components/Parts";
 import { rupees, time } from "../lib/format";
-import { useTitle } from "../lib/hooks";
+import { useCart, useTitle } from "../lib/hooks";
 import "../styles/orders.css";
 
 // The four steps in order, each with the heading shown while the order is there.
@@ -49,6 +49,7 @@ export default function Order() {
   // Looks for news every 5 seconds until the food has arrived.
   const query = useGetOrderQuery(id, { skip: !user, pollingInterval: finished ? 0 : 5000, skipPollingIfUnfocused: true, refetchOnFocus: true });
   const [addToCart, adding] = useAddToCartMutation();
+  const cart = useCart();
   const order = query.data;
   useTitle(order ? `Order: ${order.orderStatus}` : "Your order");
 
@@ -58,14 +59,19 @@ export default function Order() {
   if (!order) return <div className="page"><Status query={query} loading="Looking up your order…" /></div>;
 
   const orderAgain = async () => {
-    try {
-      for (const [index, item] of order.orderItems.entries()) {
-        await addToCart({ foodItemId: item.fooditem, quantity: item.quantity, replace: index === 0 }).unwrap();
+    if (cart.count > 0 && !window.confirm(`This empties your cart from ${cart.restaurant?.name} first. Go on?`)) return;
+    const problems = new Set();
+    let started = false; // the first dish that works starts a fresh cart
+    for (const item of order.orderItems) {
+      try {
+        await addToCart({ foodItemId: item.fooditem, quantity: item.quantity, replace: !started }).unwrap();
+        started = true;
+      } catch (error) {
+        problems.add(messageOf(error)); // one dish is sold out, the others can still come
       }
-      navigate("/cart");
-    } catch (error) {
-      toast.error(messageOf(error));
     }
+    if (problems.size) toast.error([...problems].join(". "));
+    if (started) navigate("/cart");
   };
 
   const { address, city, postalCode, phoneNo } = order.deliveryInfo;

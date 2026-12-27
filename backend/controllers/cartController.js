@@ -53,7 +53,7 @@ exports.addItemToCart = catchAsync(async (req, res) => {
   }
 
   cart = cart || new Cart({ user: req.user._id });
-  if (!sameRestaurant) {
+  if (!sameRestaurant || replace) {
     cart.restaurant = foodItem.restaurant;
     cart.items = [];
   }
