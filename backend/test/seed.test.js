@@ -1,6 +1,7 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const mongoose = require("mongoose");
 const path = require("node:path");
 const { app, request, start, stop } = require("./helpers");
 const seedDemoData = require("../data/seed");
@@ -9,6 +10,23 @@ const Restaurant = require("../models/restaurant");
 
 before(start);
 after(stop);
+
+test("if adding the sample data stops halfway, the next start can do it again", async (t) => {
+  const insertMany = FoodItem.insertMany.bind(FoodItem);
+  let calls = 0;
+  const broken = t.mock.method(FoodItem, "insertMany", (dishes) => {
+    calls += 1;
+    if (calls === 5) throw new Error("the database went away");
+    return insertMany(dishes);
+  });
+  await assert.rejects(seedDemoData(), /went away/);
+  broken.mock.restore();
+
+  // The next test expects an empty database, just like the next start does.
+  assert.equal(await Restaurant.countDocuments(), 0);
+  assert.equal(await FoodItem.countDocuments(), 0);
+  assert.equal(await mongoose.connection.collection("notes").countDocuments(), 0);
+});
 
 test("sample data is added once, even when two servers start together", async () => {
   const added = await Promise.all([seedDemoData(), seedDemoData()]);

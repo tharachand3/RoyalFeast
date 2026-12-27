@@ -56,7 +56,12 @@ For the webhook, add an endpoint in Stripe with the address `https://YOUR-SITE/a
   the database, so that never happens.
 - Guest accounts and their orders delete themselves after 24 hours, so the free storage does not fill up.
 
-If something does look wrong, open `/api/v1/health` first. It says whether the database can be reached.
+If something does look wrong, open `/api/v1/health` first. It says whether the login secret is set and whether the
+database can be reached.
+
+If only some of the sample restaurants are there, the server was stopped while it added them. Delete the collections
+`restaurants`, `fooditems`, `menus` and `notes` in Atlas. The next visit adds everything again. Do this only on a site
+without real restaurants.
 
 ## Make yourself an admin
 

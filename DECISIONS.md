@@ -452,3 +452,21 @@ had a timer in the database (a "TTL index"), but the cart had none, so carts nob
 **Where:** `cartModel.js`, `cartController.js`
 **Test:** "everything a guest leaves behind has a timer in the database". It reads the real indexes, because a date alone
 deletes nothing.
+
+---
+
+## 24. Sample data: all of it or nothing
+
+**What was wrong.** On the first start the server writes a note "demo data added" and then adds eight restaurants one by
+one. If something stopped it in between, the note was there but the restaurants were not. Every later start saw the note
+and did nothing, so the site stayed half empty.
+
+**Options**
+1. Write the note at the end. Then two servers that start together would both add everything.
+2. Keep the note first, because it works like a lock, and clean up if something goes wrong.
+
+**Choice: 2.** Only the restaurants from this run are removed, never anything else. If the whole server is killed at
+that moment, the clean-up cannot run. DEPLOY.md now says what to do then.
+
+**Where:** `seed.js`
+**Test:** "if adding the sample data stops halfway, the next start can do it again"
