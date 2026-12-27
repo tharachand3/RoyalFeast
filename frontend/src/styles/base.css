@@ -29,6 +29,7 @@ body {
 }
 #root { min-height: 100dvh; display: flex; flex-direction: column; }
 main { flex: 1; }
+main:focus { outline: none; } /* the whole page has the focus, a frame around it would say nothing */
 
 /* Narrow, heavy letters, like the painted boards above small restaurants. */
 h1, h2, h3, .wordmark { font-stretch: 80%; font-weight: 750; line-height: 1.02; letter-spacing: -0.01em; text-wrap: balance; }

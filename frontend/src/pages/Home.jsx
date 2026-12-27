@@ -79,18 +79,19 @@ export default function Home() {
   // "data" would still hold the answer to the last search. "currentData" is only this one.
   const found = query.currentData;
   const places = (found || []).filter((place) => !vegOnly || place.isVeg);
-  useTitle(keyword ? `Search: ${keyword}` : "");
 
-  const heading = keyword
-    ? `${plural(places.length, "place")} for “${keyword}”`
-    : `${plural(places.length, "kitchen")} near Thanjavur`;
+  const Heading = keyword ? "h1" : "h2"; // on the home page the welcome has the h1
+  let heading = keyword ? `Searching for “${keyword}”` : "Kitchens near Thanjavur";
+  if (found && keyword) heading = `${plural(places.length, "place")} for “${keyword}”`;
+  else if (found) heading = `${plural(places.length, "kitchen")} near Thanjavur`;
+  useTitle(keyword ? heading : "");
 
   return (
     <>
       {!keyword && <Welcome restaurants={all.data || []} />}
       <section className="page places">
         <div className="places-top">
-          <h2>{found ? heading : keyword ? `Searching for “${keyword}”` : "Kitchens near Thanjavur"}</h2>
+          <Heading>{heading}</Heading>
           <label className="switch">
             <input type="checkbox" checked={vegOnly} onChange={(event) => setVegOnly(event.target.checked)} />
             Pure veg only

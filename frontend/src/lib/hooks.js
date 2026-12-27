@@ -1,9 +1,13 @@
 import { useEffect } from "react";
 import { useAddToCartMutation, useGetCartQuery, useGetUserQuery, useGuestLoginMutation } from "../api";
 
+// Sets the title of the tab. Screen readers do not notice when a title changes
+// inside a page, so the same words also go into a hidden line that they read out.
 export function useTitle(title) {
   useEffect(() => {
     document.title = title ? `${title} | RoyalFeast` : "RoyalFeast: order dinner on a banana leaf";
+    const news = document.getElementById("page-news");
+    if (news) news.textContent = title || "RoyalFeast";
   }, [title]);
 }
 

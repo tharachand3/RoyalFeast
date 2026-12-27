@@ -8,7 +8,7 @@
 .ideas a { color: #ffd884; font-weight: 600; }
 
 .places-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
-.places-top h2 { margin-right: auto; }
+.places-top :is(h1, h2) { margin-right: auto; font-size: clamp(1.5rem, 1.3rem + 0.9vw, 1.9rem); color: var(--ink); }
 .sort { font-weight: 550; }
 .sort select { width: auto; padding: 7px 10px; }
 
@@ -34,5 +34,5 @@
 }
 @media (max-width: 520px) {
   .place-dishes { gap: 8px; font-size: 0.95rem; }
-  .places-top h2 { flex-basis: 100%; }
+  .places-top :is(h1, h2) { flex-basis: 100%; }
 }

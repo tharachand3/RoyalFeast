@@ -342,3 +342,22 @@ heading of the cart.
 **Idea to remember:** try a page once without the mouse: Tab, Shift+Tab, Enter. Problems like this show up in a minute.
 
 **Where:** `Dish.jsx`, `Restaurant.jsx`, `Cart.jsx`, `Parts.jsx` (`Dialog`)
+
+---
+
+## 18. Telling a screen reader that the page changed
+
+**What was wrong.** In this kind of website a click swaps the content without loading a new page. People who see it
+notice at once. A screen reader stayed silent: after opening a restaurant, after placing an order, and when the order
+moved from "Cooking" to "On the way".
+
+**Options**
+1. Load real pages again. Simple, but slower at every click.
+2. Move the focus to the new content, and write the new title into a hidden line with `role="status"`, which screen
+   readers read out.
+
+**Choice: 2.** Every page already set its own title, so one place (`useTitle`) covers all of them. The live order page
+sets its title at every step, so the steps are read out too. The whole order page is not marked as live, because then
+everything on it would be read again and again.
+
+**Where:** `Layout.jsx` (`Main`), `hooks.js` (`useTitle`), `Home.jsx`

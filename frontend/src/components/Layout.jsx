@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { useGetUserQuery } from "../api";
@@ -69,12 +69,30 @@ function Footer() {
   );
 }
 
+// A normal website starts at the top of a new page. This one swaps the page in
+// place, so the focus has to be moved by hand.
+function Main() {
+  const { pathname, search } = useLocation();
+  const main = useRef(null);
+  const here = pathname + search;
+  const last = useRef(here);
+
+  useEffect(() => {
+    if (last.current === here) return;
+    last.current = here;
+    main.current.focus({ preventScroll: true });
+  }, [here]);
+
+  return <main id="main" ref={main} tabIndex="-1"><Outlet /></main>;
+}
+
 export default function Layout() {
   return (
     <>
       <a className="skip" href="#main">Skip to the content</a>
       <Header />
-      <main id="main"><Outlet /></main>
+      <p id="page-news" className="hidden" role="status" />
+      <Main />
       <Footer />
       <Toaster position="bottom-center" toastOptions={{ className: "toast", duration: 4000 }} />
       <ScrollRestoration />
