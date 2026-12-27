@@ -205,6 +205,23 @@ test("coming in as a guest never replaces a login that is already there", async 
   assert.equal(again.body.data.user._id, guest.user._id, "a second click keeps the same guest and cart");
 });
 
+test("a guest in the kitchen reads only their own note", async () => {
+  const { items } = await makeRestaurant("Notes");
+  const [writer, reader] = [await loginAsGuest(), await loginAsGuest()];
+  await addToCart(writer.client, items[0]).expect(200);
+  const { body } = await writer.client
+    .post("/api/v1/eats/orders/checkout")
+    .send({ deliveryInfo: ADDRESS, paymentMethod: "cash", note: "Call 98xxxxxx10" })
+    .expect(200);
+
+  const noteFor = async (guest) => {
+    const kitchen = await guest.client.get("/api/v1/kitchen/orders").expect(200);
+    return kitchen.body.orders.find((order) => order._id === body.order._id).note;
+  };
+  assert.equal(await noteFor(writer), "Call 98xxxxxx10");
+  assert.equal(await noteFor(reader), undefined);
+});
+
 test("the kitchen moves an order one step at a time and never sees the address", async () => {
   const { items, restaurant } = await makeRestaurant("Kitchen");
   const other = await makeRestaurant("Other kitchen");

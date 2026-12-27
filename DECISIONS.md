@@ -254,3 +254,20 @@ form stays short. Both forms also have an hourly limit now, like login has.
 
 **Where:** `authController.js` (`checkPassword`), `routes/auth.js`, `Account.jsx`
 **Test:** "changing the email needs the password, changing the name does not"
+
+---
+
+## 13. Notes in the demo kitchen
+
+**What was wrong.** Every guest may open the demo kitchen and sees the orders of all guests. The page says "first names
+only", but the free-text note was shown too. People write phone numbers or allergies in such a box.
+
+**Options**
+1. Add a warning under the note box.
+2. Do not send other people's notes to a guest at all.
+
+**Choice: 2.** What the server does not send cannot leak. A guest still sees the note on their own ticket, so the demo
+looks the same to the person who tries it. Real kitchen staff see every note, because they need it.
+
+**Where:** `kitchenController.js` (`mayReadNote`)
+**Test:** "a guest in the kitchen reads only their own note"

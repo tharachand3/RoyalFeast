@@ -11,6 +11,10 @@ const visibleTo = (user) => {
   return { restaurant: user.restaurant };
 };
 
+// A note may hold something personal. Real staff need it, but in the demo
+// kitchen, which every guest can open, it is shown only to its writer.
+const mayReadNote = (user, order) => !user.isGuest || String(order.user?._id) === user.id;
+
 // GET /api/v1/kitchen/orders
 exports.activeOrders = catchAsync(async (req, res) => {
   const orders = await Order.find({
@@ -30,7 +34,7 @@ exports.activeOrders = catchAsync(async (req, res) => {
       restaurant: order.restaurant?.name,
       customer: (order.user?.name || "Customer").split(" ")[0],
       items: order.orderItems.map(({ name, quantity }) => ({ name, quantity })),
-      note: order.note,
+      note: mayReadNote(req.user, order) ? order.note : undefined,
       status: order.orderStatus,
       createdAt: order.createdAt,
     })),
