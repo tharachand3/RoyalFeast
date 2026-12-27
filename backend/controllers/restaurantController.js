@@ -32,10 +32,14 @@ exports.getAllRestaurants = catchAsync(async (req, res) => {
     .sort(SORT[req.query.sortBy] || { createdAt: 1 })
     .lean();
 
-  // A few dishes per restaurant, for the cards on the home page.
+  // A few dishes per restaurant, for the cards on the home page. After a search,
+  // the dishes that match come first, so people see what they were looking for.
   const dishes = await FoodItem.find({ restaurant: { $in: restaurants.map((item) => item._id) } })
     .select("name price images isVeg restaurant")
     .lean();
+  const isMatch = (dish) => dish.name.toLowerCase().includes(keyword.toLowerCase());
+  if (keyword) dishes.sort((a, b) => isMatch(b) - isMatch(a));
+
   const byRestaurant = new Map();
   for (const dish of dishes) {
     const key = String(dish.restaurant);

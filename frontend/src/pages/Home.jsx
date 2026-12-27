@@ -74,9 +74,11 @@ export default function Home() {
   const [sortBy, setSortBy] = useState("");
   const { data: user } = useGetUserQuery();
 
-  const all = useGetRestaurantsQuery({});
+  const all = useGetRestaurantsQuery({}, { skip: Boolean(keyword) });
   const query = useGetRestaurantsQuery({ ...(keyword && { keyword }), ...(sortBy && { sortBy }) });
-  const places = (query.data || []).filter((place) => !vegOnly || place.isVeg);
+  // "data" would still hold the answer to the last search. "currentData" is only this one.
+  const found = query.currentData;
+  const places = (found || []).filter((place) => !vegOnly || place.isVeg);
   useTitle(keyword ? `Search: ${keyword}` : "");
 
   const heading = keyword
@@ -88,7 +90,7 @@ export default function Home() {
       {!keyword && <Welcome restaurants={all.data || []} />}
       <section className="page places">
         <div className="places-top">
-          <h2>{query.data ? heading : "Kitchens near Thanjavur"}</h2>
+          <h2>{found ? heading : keyword ? `Searching for “${keyword}”` : "Kitchens near Thanjavur"}</h2>
           <label className="switch">
             <input type="checkbox" checked={vegOnly} onChange={(event) => setVegOnly(event.target.checked)} />
             Pure veg only
@@ -103,7 +105,7 @@ export default function Home() {
           </label>
         </div>
 
-        {!query.data ? (
+        {!found ? (
           <Status query={query} loading="Asking the kitchens what is cooking…" />
         ) : places.length ? (
           <ul className="place-list">{places.map((place) => <Place key={place._id} place={place} />)}</ul>

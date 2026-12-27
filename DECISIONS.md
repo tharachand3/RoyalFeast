@@ -271,3 +271,21 @@ looks the same to the person who tries it. Real kitchen staff see every note, be
 
 **Where:** `kitchenController.js` (`mayReadNote`)
 **Test:** "a guest in the kitchen reads only their own note"
+
+---
+
+## 14. A search that shows what was searched for
+
+**What was wrong.** Two things. Right after a click on "Payasam" the page said "8 places for Payasam", because it still
+held the answer to the last request. And when the right answer came, a restaurant showed only its first four dishes, so
+the payasam that was the sixth dish on the menu was not there.
+
+**Options for the second part**
+1. Show all dishes of every restaurant in the result. The list gets very long.
+2. Keep four dishes, but put the matching ones first.
+
+**Choice: 2.** For the first part the library already has the right field: `data` keeps the last answer while a new one
+is loading, `currentData` holds only the answer to the current question.
+
+**Where:** `restaurantController.js`, `Home.jsx`
+**Test:** "a search shows the dish that was searched for, even if it is far down the menu"

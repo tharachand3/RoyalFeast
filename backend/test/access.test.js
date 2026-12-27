@@ -166,6 +166,15 @@ test("search finds a restaurant by its name or by a dish, and odd characters are
   assert.deepEqual(await find("(("), []);
 });
 
+test("a search shows the dish that was searched for, even if it is far down the menu", async () => {
+  const names = ["Meals", "Idli", "Vada", "Pongal", "Poori", "Elaneer Payasam"];
+  await makeRestaurant("Long menu", names.map((name) => ({ name })));
+  const { body } = await request(app).get("/api/v1/eats/stores").query({ keyword: "elaneer" }).expect(200);
+  const [place] = body.restaurants;
+  assert.equal(place.dishes.length, 4);
+  assert.equal(place.dishes[0].name, "Elaneer Payasam");
+});
+
 test("a guest gets a private account that deletes itself", async () => {
   const client = request.agent(app);
   const { body } = await client.post("/api/v1/users/guest").send({}).expect(201);
