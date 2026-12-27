@@ -566,3 +566,21 @@ This showed up by accident: the browser checks of this round opened more than 20
 any more (see entry 2). Login and sign-up keep their lower limits, because those protect passwords.
 
 **Where:** `routes/auth.js`
+
+---
+
+## Still open
+
+Known, and left out of this round on purpose:
+
+- **Try it for real.** Nobody has used this version on a real phone yet, and card payments were tested with a stand-in
+  for Stripe. Use Stripe's own test keys once before card payments are switched on online.
+- **Main versions.** mongoose 7 to 9, nodemailer 6 to 11, cloudinary 1 to 2 (entry 26).
+- **Two card tabs in the same second.** An older payment page is closed when a new one is opened. If two tabs press
+  **Pay** at exactly the same moment, both pages can stay open.
+- **A guest's cart in the new account.** Moving it after signing up would be nice. It is a new feature (entry 15).
+- **Tests for the website.** The API has tests. The pages were checked in a real browser by hand and by script, but these
+  checks are not part of the project.
+- **The first visit after a quiet hour** is slower, because the server has to wake up. Keeping the restaurant list for a
+  minute at the hosting would hide that, but new dishes would then show up a little later.
+- **More than 60 open orders** in one kitchen: the board shows the oldest 60 and does not say that there are more.
