@@ -104,7 +104,7 @@ function Reviews({ restaurant }) {
       {user && !user.isGuest ? (
         <form className="review-form" onSubmit={send}>
           <fieldset>
-            <legend>Your rating</legend>
+            <legend>Your rating{rating > 0 && `: ${plural(rating, "star")}`}</legend>
             <div className="rate">
               {[1, 2, 3, 4, 5].map((stars) => (
                 <label key={stars} className={stars <= rating ? "on" : ""}>

@@ -377,3 +377,23 @@ pressing the button did nothing at all.
 **Choice: 2.** Less code, and the page behaves like the two other password forms. Nothing that was typed is lost.
 
 **Where:** `Signup.jsx`
+
+---
+
+## 20. Four small things for people who see less
+
+**What was wrong**
+- On a phone, or on a laptop zoomed to 200%, the cart bar at the bottom covered buttons that had the keyboard focus.
+- Chosen stars looked paler than the others, and no text said how many were chosen.
+- The focus ring on the home page's leaf was yellow on green, with a contrast of 1.87. The rule asks for 3.
+- "Your leaf is laid. Add a dish." was white text on green, a little too small for its contrast of 3.5.
+
+**Options**
+1. Choose new colours for the leaf and the stars.
+2. Keep the design and change only what fails: more room when scrolling, a dark edge and a number for the stars, a white
+   ring, and slightly larger bold text.
+
+**Choice: 2.** Contrast is a number that can be worked out, so there is no need to argue about taste. Colour is also
+never the only sign now: the form says "Your rating: 4 stars".
+
+**Where:** `restaurant.css`, `leaf.css`, `Restaurant.jsx`

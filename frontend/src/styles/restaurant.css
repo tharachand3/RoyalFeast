@@ -25,7 +25,7 @@
 .rate label { cursor: pointer; border-radius: 6px; }
 .rate input { position: absolute; opacity: 0; }
 .rate svg { fill: var(--line); stroke: var(--ink-soft); stroke-width: 0.8; display: block; }
-.rate .on svg { fill: var(--turmeric); stroke: var(--turmeric-deep); }
+.rate .on svg { fill: var(--turmeric); stroke: var(--ink); }
 .rate label:has(:focus-visible) { outline: 3px solid var(--plum); }
 .admin-row { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
 
@@ -36,6 +36,8 @@
   .your-leaf .leaf { display: none; }
   .your-leaf-bar { margin: 0; }
   .your-leaf:not(:has(.your-leaf-bar)) { display: none; }
+  /* Scroll a little further, so that a button never has the focus behind the bar. */
+  html:has(.your-leaf-bar) { scroll-padding-bottom: 100px; }
 }
 @media (max-width: 520px) {
   .dish-row { gap: 12px; grid-template-columns: 68px minmax(0, 1fr) auto; }
