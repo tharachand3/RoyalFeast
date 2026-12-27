@@ -103,6 +103,24 @@ test("a payment that has just arrived is used, instead of making a second order"
   assert.equal(orders[0].paymentInfo.status, "paid");
 });
 
+test("an old payment that Stripe does not know any more does not block a new order", async (t) => {
+  const { items } = await makeRestaurant("New keys");
+  const { client, user } = await login("Patient");
+  await addToCart(client, items[0]).expect(200);
+  await checkout(client, { paymentMethod: "card" }).expect(200);
+
+  // This happens after the Stripe keys were changed to another account.
+  const unknown = async () => {
+    throw Object.assign(new Error("No such checkout session"), { statusCode: 404 });
+  };
+  const { sessions } = stripeConfig.getStripe().checkout;
+  t.mock.method(sessions, "expire", unknown);
+  t.mock.method(sessions, "retrieve", unknown);
+
+  await checkout(client, { paymentMethod: "cash" }).expect(200);
+  assert.equal(await Order.countDocuments({ user: user._id }), 1);
+});
+
 test("paying for one cart leaves a newer cart alone", async () => {
   const old = await makeRestaurant("Old cart");
   const fresh = await makeRestaurant("New cart");

@@ -110,10 +110,18 @@ const closeOldPayments = async (userId) => {
   if (!features().cardPayments) return;
   const { sessions } = stripeConfig.getStripe().checkout;
 
+  // Stripe only closes a page that is still open. Otherwise ask what happened to it.
+  const close = async (sessionId) => {
+    try {
+      return await sessions.expire(sessionId).catch(() => sessions.retrieve(sessionId));
+    } catch (error) {
+      if (error.statusCode === 404) return { status: "expired" }; // unknown to Stripe, so nobody can pay it
+      throw error;
+    }
+  };
+
   for (const order of await Order.find({ user: userId, orderStatus: "Awaiting payment" })) {
-    const { sessionId } = order.paymentInfo;
-    // Stripe only closes a page that is still open. Otherwise ask what happened to it.
-    const session = await sessions.expire(sessionId).catch(() => sessions.retrieve(sessionId));
+    const session = await close(order.paymentInfo.sessionId);
     if (session.payment_status === "paid") {
       await markPaid(session);
       throw alreadyOrdered("Your card payment has just arrived, so this cart is already ordered.");
