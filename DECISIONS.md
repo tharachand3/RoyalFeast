@@ -30,6 +30,10 @@ can fail, each rule was broken on purpose in a copy of the project, and the righ
 **What was wrong.** Guest orders are practice: they delete themselves after a day. But they still used up plates, and
 nothing gave those plates back.
 
+So one visitor could make the whole site "Sold out" for everybody, without even signing up: come in as a guest, put 500
+of each dish in the cart, order for cash, and do the same at the next restaurant. About 53 requests were enough. The
+website has no button to refill the plates.
+
 **Options**
 1. Give the plates back when a guest order is deleted. MongoDB deletes these orders by itself, so our code never hears
    about it. It would need a job that runs again and again.
@@ -44,14 +48,19 @@ and a test covers it.
 **Where:** `orderController.js`, `cartController.js`, `routes/order.js`
 **Tests:** "a guest's practice order leaves the stock for real customers", "one order can hold at most 20 of the same dish"
 
-*More about this entry follows after the release.*
+*The part about "Sold out" was added after the release. This repo is public, so a gap is described here only when the
+live site no longer has it.*
 
 ---
 
 ## 3. Who can write a review
 
 **What was wrong.** The site promises guests that everything they do is deleted after a day. That was not true for
-reviews. They are stored inside the restaurant, not in the guest's account, so they stayed and kept counting.
+reviews. They are stored inside the restaurant, not in the guest's account, so they stayed and kept counting. The live site shows
+it: a guest left 4 stars on 23 December, guest accounts live for one day, and the review is still there.
+
+Anyone could also come in as a new guest again and again, and leave rude or one-star reviews that nobody could remove,
+not even an admin. Ten of them would pull The Full Leaf from 4.5 down to 2.0.
 
 **Options**
 1. Delete a guest's review after a day too. MongoDB can delete whole documents by a timer, but not one entry inside a
@@ -578,6 +587,7 @@ Known, and left out of this round on purpose:
 - **Main versions.** mongoose 7 to 9, nodemailer 6 to 11, cloudinary 1 to 2 (entry 26).
 - **Two card tabs in the same second.** An older payment page is closed when a new one is opened. If two tabs press
   **Pay** at exactly the same moment, both pages can stay open.
+- **Removing a review.** Admins have no button for it. It is a new feature (entry 3).
 - **A guest's cart in the new account.** Moving it after signing up would be nice. It is a new feature (entry 15).
 - **Tests for the website.** The API has tests. The pages were checked by a script in a real browser, at phone and laptop
   size, but that script is not part of the project.
