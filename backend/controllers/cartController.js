@@ -15,10 +15,13 @@ const readCart = async (userId) => {
   return { restaurant: cart.restaurant, items: cart.items.filter((line) => line.foodItem) };
 };
 
-const checkQuantity = (quantity, foodItem) => {
+// "inCart" is how many are in the cart now. Asking for fewer is always allowed:
+// if the stock fell below the cart, going down is the only way out.
+const checkQuantity = (quantity, foodItem, inCart = 0) => {
   if (!Number.isInteger(quantity) || quantity < 1) {
     throw new ErrorHandler("The quantity must be a whole number, 1 or more", 400);
   }
+  if (quantity <= inCart) return;
   if (quantity > MAX_PER_DISH) {
     throw new ErrorHandler(`One order can have at most ${MAX_PER_DISH} of the same dish`, 400);
   }
@@ -69,13 +72,13 @@ exports.addItemToCart = catchAsync(async (req, res) => {
 exports.updateCartItemQuantity = catchAsync(async (req, res) => {
   const { foodItemId, quantity } = req.body;
   const foodItem = await findDish(foodItemId);
-  checkQuantity(quantity, foodItem);
+  const mine = { user: req.user._id, "items.foodItem": foodItem._id };
+  const cart = await Cart.findOne(mine);
+  if (!cart) throw new ErrorHandler("This dish is not in your cart", 404);
 
-  const { matchedCount } = await Cart.updateOne(
-    { user: req.user._id, "items.foodItem": foodItem._id },
-    { $set: { "items.$.quantity": quantity } },
-  );
-  if (!matchedCount) throw new ErrorHandler("This dish is not in your cart", 404);
+  const line = cart.items.find((item) => String(item.foodItem) === foodItem.id);
+  checkQuantity(quantity, foodItem, line.quantity);
+  await Cart.updateOne(mine, { $set: { "items.$.quantity": quantity } });
   res.status(200).json({ success: true, cart: await readCart(req.user._id) });
 });
 

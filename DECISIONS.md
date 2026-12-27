@@ -91,3 +91,22 @@ things, compare with `===`.
 
 **Where:** `authController.js` (`personHere`), `hooks.js` (`waitingFor`), and the pages that need a login
 **Test:** "coming in as a guest never replaces a login that is already there"
+
+---
+
+## 5. A dish could get stuck in the cart
+
+**What was wrong.** With 5 dosas in the cart and only 2 left in the kitchen, pressing minus asked for 4. The server
+answered "Only 2 left" and refused. The same happened with every press, so the customer could neither order nor remove
+the dish.
+
+**Options**
+1. Add a separate "Remove" button.
+2. Jump to the highest number that is still possible.
+3. Check the stock only when the customer asks for more, not for fewer.
+
+**Choice: 3.** Asking for fewer is always safe, and checkout checks the stock again anyway. Option 2 changes the
+customer's order without asking.
+
+**Where:** `cartController.js` (`checkQuantity`)
+**Test:** "the cart can always be made smaller, even when the stock fell below it"

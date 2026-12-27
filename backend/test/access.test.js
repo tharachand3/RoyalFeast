@@ -115,6 +115,25 @@ test("the cart refuses silly quantities", async () => {
   }
 });
 
+test("the cart can always be made smaller, even when the stock fell below it", async () => {
+  const { items } = await makeRestaurant("Falling stock", [{ stock: 5 }]);
+  const { client } = await login("Stuck");
+  await addToCart(client, items[0], 5).expect(200);
+  await FoodItem.updateOne({ _id: items[0]._id }, { $set: { stock: 2 } });
+
+  const change = (quantity) =>
+    client.post("/api/v1/eats/cart/update-cart-item").send({ foodItemId: items[0].id, quantity });
+  const { body } = await change(4).expect(200);
+  assert.equal(body.cart.items[0].quantity, 4);
+  await change(5).expect(409); // more is still refused
+  await change(2).expect(200);
+  await change(0).expect(400);
+
+  await client.delete("/api/v1/eats/cart/delete-cart-item").send({ foodItemId: items[0].id }).expect(200);
+  const cart = await client.get("/api/v1/eats/cart/get-cart").expect(200);
+  assert.deepEqual(cart.body.data.items, []);
+});
+
 test("one order can hold at most 20 of the same dish", async () => {
   const { items } = await makeRestaurant("Party", [{ stock: 500 }]);
   const { client } = await login("Hungry");
