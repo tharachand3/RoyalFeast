@@ -418,3 +418,20 @@ the file. Our security header does not allow fonts written into the CSS, so the 
 
 **Where:** `base.css`, `frontend/src/fonts/`. The file was made with the tool `pyftsubset` from fonttools
 (`--unicodes=U+20B9 --flavor=woff2`).
+
+---
+
+## 22. Keep the dish pictures for a day
+
+**What was wrong.** On every visit the browser asked again for each picture, "has this changed?", before showing it. That
+is up to 27 questions on the home page, and the answer was always no.
+
+**Options**
+1. Keep them for a year, like the files in `/assets`. Those get a new name when they change. The dish pictures keep their
+   name, so a redrawn picture would not be seen for a year.
+2. Keep them for a day.
+
+**Choice: 2.** A redrawn dish shows up after a day at the latest, and visitors who come back see the pictures at once.
+
+**Where:** `vercel.json`
+**Still open:** this setting only works online, so check it once after the release (Network tab, `cache-control`).
