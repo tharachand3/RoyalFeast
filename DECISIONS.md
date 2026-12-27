@@ -397,3 +397,24 @@ pressing the button did nothing at all.
 never the only sign now: the form says "Your rating: 4 stars".
 
 **Where:** `restaurant.css`, `leaf.css`, `Restaurant.jsx`
+
+---
+
+## 21. 82 KB for one sign
+
+**What was wrong.** The font is split into parts, and the browser loads a part when a letter from it is needed. The ₹ sign
+sits in the part with accented letters. So every visitor loaded 82 KB for this one sign, about a quarter of everything
+the home page needs.
+
+**Options**
+1. Write "Rs." instead of ₹.
+2. Take ₹ from the font of the phone. No extra file, but the sign would look different from the numbers next to it.
+3. Cut only the ₹ out of the same font and load that.
+
+**Choice: 3.** The file has 1.7 KB and looks exactly the same. The font's licence (OFL) allows this, and it lies next to
+the file. Our security header does not allow fonts written into the CSS, so the file stays separate (`?no-inline`).
+
+**How it was found:** by looking at the list of loaded files in the Network tab, not by guessing.
+
+**Where:** `base.css`, `frontend/src/fonts/`. The file was made with the tool `pyftsubset` from fonttools
+(`--unicodes=U+20B9 --flavor=woff2`).
