@@ -10,12 +10,19 @@ export function useTitle(title) {
 const NOTHING = { items: [], restaurant: null };
 
 export function useCart() {
-  const { data: user } = useGetUserQuery();
-  const { data, isLoading } = useGetCartQuery(undefined, { skip: !user });
-  const cart = (user && data) || NOTHING;
+  const who = useGetUserQuery();
+  const query = useGetCartQuery(undefined, { skip: !who.data });
+  const cart = (who.data && query.data) || NOTHING;
+
+  // "Nobody is logged in" is null. "We do not know yet" is undefined. Until we
+  // know, the cart is not empty, we are still waiting for one of these answers.
+  let waitingFor = null;
+  if (who.data === undefined) waitingFor = who;
+  else if (who.data && !query.data) waitingFor = query;
+
   return {
     ...cart,
-    isLoading,
+    waitingFor,
     count: cart.items.reduce((sum, line) => sum + line.quantity, 0),
     itemsPrice: cart.items.reduce((sum, line) => sum + line.quantity * line.foodItem.price, 0),
     quantityOf: (dishId) => cart.items.find((line) => line.foodItem._id === dishId)?.quantity || 0,

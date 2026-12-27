@@ -43,7 +43,8 @@ const paymentNote = ({ paymentInfo, orderStatus }) => {
 export default function Order() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data: user, isLoading } = useGetUserQuery();
+  const who = useGetUserQuery();
+  const user = who.data;
   const [finished, setFinished] = useState(false);
   // Looks for news every 5 seconds until the food has arrived.
   const query = useGetOrderQuery(id, { skip: !user, pollingInterval: finished ? 0 : 5000, skipPollingIfUnfocused: true, refetchOnFocus: true });
@@ -52,7 +53,7 @@ export default function Order() {
   useTitle(order ? `Order: ${order.orderStatus}` : "Your order");
 
   if (order?.orderStatus === "Delivered" && !finished) setFinished(true);
-  if (isLoading) return <div className="page"><p className="status" role="status">Loading…</p></div>;
+  if (user === undefined) return <div className="page"><Status query={who} /></div>;
   if (!user) return <NeedLogin reason="to see this order" />;
   if (!order) return <div className="page"><Status query={query} loading="Looking up your order…" /></div>;
 

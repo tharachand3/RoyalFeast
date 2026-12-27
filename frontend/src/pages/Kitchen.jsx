@@ -68,7 +68,8 @@ function Board() {
 
 export default function Kitchen() {
   useTitle("Kitchen");
-  const { data: user, isLoading } = useGetUserQuery();
+  const who = useGetUserQuery();
+  const user = who.data;
   const [guestLogin, guest] = useGuestLoginMutation();
   const canCook = user && (user.isGuest || user.role !== "user");
 
@@ -76,8 +77,8 @@ export default function Kitchen() {
     <div className="kitchen">
       <div className="kitchen-inner">
         <h1>Kitchen</h1>
-        {isLoading ? (
-          <p role="status">Loading…</p>
+        {user === undefined ? (
+          <Status query={who} />
         ) : canCook ? (
           <>
             {user.isGuest && <p>You see the demo orders of all guests, first names only. <Link to="/">Place one yourself</Link> and move it along.</p>}

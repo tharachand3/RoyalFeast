@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCheckoutMutation, useGetFeaturesQuery, useGetUserQuery } from "../api";
 import LeafTray from "../components/LeafTray";
 import { DishPicture, Stepper, VegMark } from "../components/Dish";
-import { Bill, Field, FormError } from "../components/Parts";
+import { Bill, Field, FormError, Status } from "../components/Parts";
 import { rupees } from "../lib/format";
 import { useCart, useTitle } from "../lib/hooks";
 import "../styles/checkout.css";
@@ -36,7 +36,7 @@ export default function Cart() {
     else if (data?.order) navigate(`/orders/${data.order._id}`, { replace: true });
   };
 
-  if (cart.isLoading) return <div className="page"><p className="status" role="status">Laying your leaf…</p></div>;
+  if (cart.waitingFor) return <div className="page"><Status query={cart.waitingFor} loading="Laying your leaf…" /></div>;
   if (!cart.items.length) {
     return (
       <div className="page empty-cart">

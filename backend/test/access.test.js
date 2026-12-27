@@ -163,6 +163,17 @@ test("a guest gets a private account that deletes itself", async () => {
   assert.deepEqual(kitchen.body.orders.map((seen) => seen._id), [order.body.order._id]);
 });
 
+test("coming in as a guest never replaces a login that is already there", async () => {
+  const { client } = await login("Lakshmi");
+  const { body } = await client.post("/api/v1/users/guest").send({}).expect(200);
+  assert.equal(body.data.user.name, "Lakshmi");
+  assert.equal((await client.get("/api/v1/users/me").expect(200)).body.user.name, "Lakshmi");
+
+  const guest = await loginAsGuest();
+  const again = await guest.client.post("/api/v1/users/guest").send({}).expect(200);
+  assert.equal(again.body.data.user._id, guest.user._id, "a second click keeps the same guest and cart");
+});
+
 test("the kitchen moves an order one step at a time and never sees the address", async () => {
   const { items, restaurant } = await makeRestaurant("Kitchen");
   const other = await makeRestaurant("Other kitchen");

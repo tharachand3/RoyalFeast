@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import { useGetUserQuery, useLogoutMutation, useUpdatePasswordMutation, useUpdateProfileMutation } from "../api";
 import NeedLogin from "../components/NeedLogin";
 import PhotoField from "../components/PhotoField";
-import { Field, FormError } from "../components/Parts";
+import { Field, FormError, Status } from "../components/Parts";
 import { day } from "../lib/format";
 import { useTitle } from "../lib/hooks";
 
@@ -57,10 +57,11 @@ function PasswordForm() {
 
 export default function Account() {
   useTitle("Your account");
-  const { data: user, isLoading } = useGetUserQuery();
+  const who = useGetUserQuery();
+  const user = who.data;
   const [logout] = useLogoutMutation();
 
-  if (isLoading) return <div className="page"><p className="status" role="status">Loading…</p></div>;
+  if (user === undefined) return <div className="page"><Status query={who} /></div>;
   if (!user) return <NeedLogin reason="to see your account" />;
   return (
     <div className="page narrow account">

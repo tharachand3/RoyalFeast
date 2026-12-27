@@ -54,6 +54,11 @@ exports.login = catchAsync(async (req, res) => {
 // POST /api/v1/users/guest - try the site without signing up.
 // Every visitor gets a new private account that deletes itself after a day.
 exports.guestLogin = catchAsync(async (req, res) => {
+  // The website may ask for a guest before it knows who is here, for example on
+  // a slow network. A login that is already there must not be replaced.
+  const here = await personHere(req);
+  if (here) return res.status(200).json({ success: true, data: { user: here } });
+
   const user = await User.create({
     name: `Guest ${crypto.randomInt(1000, 10000)}`,
     email: `guest-${crypto.randomUUID()}@royalfeast.example`,
@@ -77,6 +82,13 @@ const userFromCookie = async (req) => {
   return user;
 };
 
+// The same, for places where "nobody" is a fine answer. It returns null then.
+const personHere = (req) =>
+  userFromCookie(req).catch((error) => {
+    if (error.statusCode === 401 || error instanceof jwt.JsonWebTokenError) return null;
+    throw error;
+  });
+
 // Put this before every route that needs a login.
 exports.protect = catchAsync(async (req, res, next) => {
   req.user = await userFromCookie(req);
@@ -85,11 +97,7 @@ exports.protect = catchAsync(async (req, res, next) => {
 
 // GET /api/v1/users/session - "is anyone logged in?" The answer may be no.
 exports.session = catchAsync(async (req, res) => {
-  const user = await userFromCookie(req).catch((error) => {
-    if (error.statusCode === 401 || error instanceof jwt.JsonWebTokenError) return null;
-    throw error;
-  });
-  res.status(200).json({ success: true, user });
+  res.status(200).json({ success: true, user: await personHere(req) });
 });
 
 exports.getUserProfile = (req, res) => {

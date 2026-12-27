@@ -19,11 +19,11 @@ export function FormError({ error }) {
 
 // Shows "loading" or what went wrong, with a way to try again.
 export function Status({ query, loading = "Loading…" }) {
-  if (query.isLoading) return <p className="status" role="status">{loading}</p>;
+  if (query.isFetching && !query.error) return <p className="status" role="status">{loading}</p>;
   return (
     <div className="status" role="alert">
       <p>{messageOf(query.error)}</p>
-      <button type="button" className="button quiet" onClick={query.refetch}>Try again</button>
+      <button type="button" className="button quiet" onClick={query.refetch}>{query.isFetching ? "Trying…" : "Try again"}</button>
     </div>
   );
 }

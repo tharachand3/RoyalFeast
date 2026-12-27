@@ -9,10 +9,11 @@ import "../styles/orders.css";
 
 export default function Orders() {
   useTitle("Your orders");
-  const { data: user, isLoading } = useGetUserQuery();
+  const who = useGetUserQuery();
+  const user = who.data;
   const query = useGetOrdersQuery(undefined, { skip: !user });
 
-  if (isLoading) return <div className="page"><p className="status" role="status">Loading…</p></div>;
+  if (user === undefined) return <div className="page"><Status query={who} /></div>;
   if (!user) return <NeedLogin reason="to see your orders" />;
   return (
     <div className="page">

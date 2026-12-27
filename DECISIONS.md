@@ -65,3 +65,29 @@ on the server. The website only hides the form, because hiding a button protects
 
 **Where:** `restaurantController.js`, `Restaurant.jsx`
 **Test:** "a guest cannot leave a review, because reviews stay for good"
+
+---
+
+## 4. "Nobody is logged in" and "I do not know yet" are two different things
+
+**What was wrong.** After opening a page, the website asks the server who is logged in. Until the answer came, the code
+behaved as if nobody was logged in. On a slow network this did real harm:
+
+- A person with a full cart saw "Your leaf is empty".
+- A logged-in person who pressed **Add** too early was turned into a new guest, and the real login was gone.
+
+**Options**
+1. Switch off the buttons until the answer is there. Every visitor waits, and it does not help when the answer never
+   comes.
+2. Let the website keep three cases apart: a user, `null` (nobody) and `undefined` (not known yet). Let the server
+   refuse to replace a login that is already there.
+
+**Choice: 2.** The website now shows "loading" or the error with **Try again** while it does not know. The important half
+is on the server: if the login cookie is valid, "come in as a guest" simply answers with that same person. So the
+mistake cannot happen any more, whichever button asks.
+
+**Idea to remember:** in JavaScript, `if (!user)` is true for `null` and for `undefined`. When they mean different
+things, compare with `===`.
+
+**Where:** `authController.js` (`personHere`), `hooks.js` (`waitingFor`), and the pages that need a login
+**Test:** "coming in as a guest never replaces a login that is already there"
