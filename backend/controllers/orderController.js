@@ -219,7 +219,7 @@ exports.confirmPayment = catchAsync(async (req, res) => {
   // Ask Stripe itself. The address bar of a browser proves nothing.
   const session = await stripeConfig.getStripe().checkout.sessions.retrieve(sessionId);
   if (session.payment_status !== "paid") {
-    throw new ErrorHandler("Stripe has not received this payment", 402);
+    throw new ErrorHandler("Stripe has not received this payment.", 402);
   }
 
   await markPaid(session);

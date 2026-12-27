@@ -160,3 +160,23 @@ switched on.
 **Tests:** "one cart becomes one order, even if two tabs press the button together", "ordering again closes the older
 payment page, so a cart is not paid twice", "a payment that has just arrived is used, instead of making a second order",
 "paying for one cart leaves a newer cart alone", "if saving an order fails, the plates and the cart come back"
+
+---
+
+## 8. After paying, "we could not check" is not "you did not pay"
+
+**What was wrong.** When a customer came back from Stripe, the website asked our server once whether the money had
+arrived. If that one request failed, for example because of a weak network, the page said "Your cart is still here" and
+its only button led back to the cart. A customer who had already paid was sent to pay again.
+
+**Options**
+1. Try again by itself a few times.
+2. Keep the two cases apart. Only the answer 402 means "not paid". Everything else means "we do not know", and then the
+   page offers **Check again**.
+
+**Choice: 2.** Checking twice is safe, because the server never makes two orders from one payment. Trying again by
+itself would hide a real problem behind a long wait.
+
+**Where:** `PaymentReturn.jsx`
+**Checked in a browser:** paid with the connection cut, then **Check again** opened the order. Not paid led back to the
+cart.
