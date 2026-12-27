@@ -549,3 +549,20 @@ the site ever moves to another address, change these two lines too.
 project: a wrong step costs a new person more time than a missing one.
 
 **Where:** `DEPLOY.md`, `README.md`, `.gitignore`
+
+---
+
+## 30. A limit that a classroom would hit
+
+**What was wrong.** At most 20 guests per hour could come in from one internet address. A college or hostel network looks
+like one single address from outside. So when a class opens the link together, the 21st person could not add a dish.
+This showed up by accident: the browser checks of this round opened more than 20 guests from one computer.
+
+**Options**
+1. No limit. Then a script could create guests without end.
+2. A higher limit.
+
+**Choice: 2,** with 100 per hour. A guest account is cheap: it deletes itself after a day and does not touch the stock
+any more (see entry 2). Login and sign-up keep their lower limits, because those protect passwords.
+
+**Where:** `routes/auth.js`

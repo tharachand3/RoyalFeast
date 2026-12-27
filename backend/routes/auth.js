@@ -4,7 +4,8 @@ const limitTo = require("../middlewares/rateLimit");
 
 router.post("/signup", limitTo(20, 60), auth.signup);
 router.post("/login", limitTo(15, 15), auth.login);
-router.post("/guest", limitTo(20, 60), auth.guestLogin);
+// Higher than the others: a whole class may open the site from one college network.
+router.post("/guest", limitTo(100, 60), auth.guestLogin);
 router.get("/session", auth.session);
 router.post("/logout", auth.logout);
 router.post("/forgetPassword", limitTo(5, 60), auth.forgotPassword);
